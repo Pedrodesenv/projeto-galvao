@@ -1,0 +1,117 @@
+// Camada de acesso a dados (Postgres). Cada função valida quem está chamando.
+import "server-only";
+import { pool } from "./db";
+import { requireBroker, requireStaff, requireUser } from "./session";
+import type { Broker, Campaign, LedgerEntry, Level, RedemptionRequest, RequestStatus, Reward } from "./types";
+
+const isUuid = (s: string) => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(s);
+
+const BROKER_SQL = `
+  select b.id, b.full_name, b.email, coalesce(b.phone,'') as phone, coalesce(b.creci,'') as creci, b.active,
+         bl.valid_sales_in_window::int as sales, bl.vgv_cents::text as vgv,
+         (select count(*)::int from crm_attendances a where a.broker_id = b.id) as attendances,
+         bb.total_points::int as points, bb.reserved_points::int as reserved
+    from brokers b
+    join broker_level bl on bl.broker_id = b.id
+    join broker_balance bb on bb.broker_id = b.id`;
+
+type BrokerRow = { id: string; full_name: string; email: string; phone: string; creci: string; active: boolean; sales: number; vgv: string; attendances: number; points: number; reserved: number };
+const toBroker = (r: BrokerRow): Broker => ({
+  id: r.id, name: r.full_name, email: r.email, phone: r.phone, creci: r.creci, active: r.active,
+  salesInWindow: r.sales, vgvCents: Number(r.vgv), attendances: r.attendances, points: r.points, reserved: r.reserved,
+});
+
+export async function getBrokers(): Promise<Broker[]> {
+  await requireStaff();
+  const { rows } = await pool.query<BrokerRow>(`${BROKER_SQL} order by bl.vgv_cents desc, b.full_name`);
+  return rows.map(toBroker);
+}
+
+export async function getBroker(id: string): Promise<Broker | null> {
+  await requireStaff();
+  if (!isUuid(id)) return null;
+  const { rows } = await pool.query<BrokerRow>(`${BROKER_SQL} where b.id = $1`, [id]);
+  return rows[0] ? toBroker(rows[0]) : null;
+}
+
+// Corretor da sessão atual.
+export async function getCurrentBroker(): Promise<Broker> {
+  const user = await requireBroker();
+  const { rows } = await pool.query<BrokerRow>(`${BROKER_SQL} where b.id = $1`, [user.brokerId]);
+  return toBroker(rows[0]);
+}
+
+export async function getLevels(): Promise<Level[]> {
+  await requireUser();
+  const { rows } = await pool.query(`select id::int, name, min_sales, benefits from levels order by position`);
+  return rows.map((r) => ({ id: r.id, name: r.name, minSales: r.min_sales, benefits: r.benefits }));
+}
+
+export async function getRewards(): Promise<Reward[]> {
+  await requireUser();
+  const { rows } = await pool.query(
+    `select id, name, coalesce(description,'') as description, points_cost, coalesce(min_level_id,1)::int as min_level_id, featured, active
+       from rewards order by points_cost, name`,
+  );
+  return rows.map((r) => ({ id: r.id, name: r.name, description: r.description, pointsCost: r.points_cost, minLevelId: r.min_level_id, featured: r.featured, active: r.active }));
+}
+
+export async function getCampaign(): Promise<Campaign | null> {
+  await requireUser();
+  const { rows } = await pool.query(
+    `select id, name, to_char(starts_on,'YYYY-MM-DD') as starts_on, to_char(ends_on,'YYYY-MM-DD') as ends_on, goal_points
+       from campaigns where active order by starts_on desc limit 1`,
+  );
+  const r = rows[0];
+  return r ? { id: r.id, name: r.name, startsOn: r.starts_on, endsOn: r.ends_on, goalPoints: r.goal_points } : null;
+}
+
+const toRequest = (r: { id: string; broker_id: string; reward_id: string; points_cost: number; status: RequestStatus; created_at: Date }): RedemptionRequest => ({
+  id: r.id, brokerId: r.broker_id, rewardId: r.reward_id, pointsCost: r.points_cost, status: r.status, createdAt: r.created_at.toISOString(),
+});
+
+// Todos os pedidos (equipe).
+export async function getRequests(): Promise<RedemptionRequest[]> {
+  await requireStaff();
+  const { rows } = await pool.query(`select id, broker_id, reward_id, points_cost, status, created_at from redemption_requests order by created_at desc`);
+  return rows.map(toRequest);
+}
+
+// Só os pedidos do corretor logado.
+export async function getMyRequests(): Promise<RedemptionRequest[]> {
+  const user = await requireBroker();
+  const { rows } = await pool.query(
+    `select id, broker_id, reward_id, points_cost, status, created_at from redemption_requests where broker_id = $1 order by created_at desc`,
+    [user.brokerId],
+  );
+  return rows.map(toRequest);
+}
+
+// Corretor só enxerga o próprio extrato; a equipe enxerga o de qualquer um.
+export async function getLedger(brokerId: string): Promise<LedgerEntry[]> {
+  const user = await requireUser();
+  const target = user.role === "corretor" ? user.brokerId : brokerId;
+  if (!target || !isUuid(target)) return [];
+  const { rows } = await pool.query(
+    `select id, broker_id, kind, points, coalesce(reason,'') as reason, to_char(created_at,'YYYY-MM-DD') as day, to_char(expires_on,'YYYY-MM-DD') as expires_on
+       from point_ledger where broker_id = $1 order by created_at desc, id`,
+    [target],
+  );
+  return rows.map((r) => ({ id: r.id, brokerId: r.broker_id, kind: r.kind, points: r.points, reason: r.reason, date: r.day, expiresOn: r.expires_on ?? undefined }));
+}
+
+export function levelFor(salesInWindow: number, all: Level[]): Level {
+  return [...all].sort((a, b) => b.minSales - a.minSales).find((l) => l.minSales <= salesInWindow) ?? all[0];
+}
+
+export function availablePoints(b: Broker) { return b.points - b.reserved; }
+
+export const brl = (cents: number) =>
+  (cents / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+
+export const dateBR = (iso: string) => new Date(iso).toLocaleDateString("pt-BR", { timeZone: "UTC" });
+
+export const brlCompact = (cents: number) =>
+  (cents / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL", notation: "compact", maximumFractionDigits: 1 });
+
+export const pts = (n: number) => `${n} ${n === 1 ? "pt" : "pts"}`;
