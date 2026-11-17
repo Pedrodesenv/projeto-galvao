@@ -2,7 +2,7 @@
 import "server-only";
 import { pool } from "./db";
 import { requireBroker, requireStaff, requireUser } from "./session";
-import type { Broker, Campaign, LedgerEntry, Level, RedemptionRequest, RequestStatus, Reward } from "./types";
+import type { Broker, Campaign, CampaignFull, LedgerEntry, Level, RedemptionRequest, RequestStatus, Reward } from "./types";
 
 const isUuid = (s: string) => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(s);
 
@@ -47,13 +47,31 @@ export async function getLevels(): Promise<Level[]> {
   return rows.map((r) => ({ id: r.id, name: r.name, minSales: r.min_sales, benefits: r.benefits }));
 }
 
+const REWARD_SQL = `
+  select r.id, r.name, coalesce(r.description,'') as description, r.points_cost, coalesce(r.min_level_id,1)::int as min_level_id,
+         r.featured, r.active, coalesce(r.image_url,'') as image_url, r.stock, r.campaign_id,
+         case when r.stock is null then null
+              else greatest(r.stock - (select count(*) from redemption_requests q where q.reward_id = r.id and q.status in ('novo','em_contato')), 0)::int
+         end as stock_left
+    from rewards r`;
+
+type RewardRow = { id: string; name: string; description: string; points_cost: number; min_level_id: number; featured: boolean; active: boolean; image_url: string; stock: number | null; campaign_id: string | null; stock_left: number | null };
+const toReward = (r: RewardRow): Reward => ({
+  id: r.id, name: r.name, description: r.description, pointsCost: r.points_cost, minLevelId: r.min_level_id,
+  featured: r.featured, active: r.active, imageUrl: r.image_url, stock: r.stock, stockLeft: r.stock_left, campaignId: r.campaign_id,
+});
+
 export async function getRewards(): Promise<Reward[]> {
   await requireUser();
-  const { rows } = await pool.query(
-    `select id, name, coalesce(description,'') as description, points_cost, coalesce(min_level_id,1)::int as min_level_id, featured, active
-       from rewards order by points_cost, name`,
-  );
-  return rows.map((r) => ({ id: r.id, name: r.name, description: r.description, pointsCost: r.points_cost, minLevelId: r.min_level_id, featured: r.featured, active: r.active }));
+  const { rows } = await pool.query<RewardRow>(`${REWARD_SQL} order by r.points_cost, r.name`);
+  return rows.map(toReward);
+}
+
+export async function getReward(id: string): Promise<Reward | null> {
+  await requireStaff();
+  if (!isUuid(id)) return null;
+  const { rows } = await pool.query<RewardRow>(`${REWARD_SQL} where r.id = $1`, [id]);
+  return rows[0] ? toReward(rows[0]) : null;
 }
 
 export async function getCampaign(): Promise<Campaign | null> {
@@ -64,6 +82,23 @@ export async function getCampaign(): Promise<Campaign | null> {
   );
   const r = rows[0];
   return r ? { id: r.id, name: r.name, startsOn: r.starts_on, endsOn: r.ends_on, goalPoints: r.goal_points } : null;
+}
+
+type CampaignRow = { id: string; name: string; starts_on: string; ends_on: string; goal_points: number; active: boolean };
+const toCampaignFull = (r: CampaignRow): CampaignFull => ({ id: r.id, name: r.name, startsOn: r.starts_on, endsOn: r.ends_on, goalPoints: r.goal_points, active: r.active });
+const CAMPAIGN_SQL = `select id, name, to_char(starts_on,'YYYY-MM-DD') as starts_on, to_char(ends_on,'YYYY-MM-DD') as ends_on, goal_points, active from campaigns`;
+
+export async function getCampaigns(): Promise<CampaignFull[]> {
+  await requireStaff();
+  const { rows } = await pool.query<CampaignRow>(`${CAMPAIGN_SQL} order by starts_on desc, name`);
+  return rows.map(toCampaignFull);
+}
+
+export async function getCampaignById(id: string): Promise<CampaignFull | null> {
+  await requireStaff();
+  if (!isUuid(id)) return null;
+  const { rows } = await pool.query<CampaignRow>(`${CAMPAIGN_SQL} where id = $1`, [id]);
+  return rows[0] ? toCampaignFull(rows[0]) : null;
 }
 
 const toRequest = (r: { id: string; broker_id: string; reward_id: string; points_cost: number; status: RequestStatus; created_at: Date }): RedemptionRequest => ({

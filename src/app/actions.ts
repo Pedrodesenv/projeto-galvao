@@ -19,8 +19,12 @@ export async function requestReward(rewardId: string): Promise<Result> {
     // Trava o corretor: dois cliques seguidos não geram dois pedidos nem gastam o mesmo saldo duas vezes.
     await db.query("select id from brokers where id = $1 for update", [user.brokerId]);
 
-    const reward = (await db.query(`select id, points_cost, min_level_id, active from rewards where id = $1`, [rewardId])).rows[0];
+    const reward = (await db.query(`select id, points_cost, min_level_id, active, stock from rewards where id = $1 for update`, [rewardId])).rows[0];
     if (!reward || !reward.active) { await db.query("rollback"); return { ok: false, error: "Este prêmio não está disponível." }; }
+    if (reward.stock !== null) {
+      const open = Number((await db.query(`select count(*)::int as n from redemption_requests where reward_id = $1 and status in ('novo','em_contato')`, [rewardId])).rows[0].n);
+      if (reward.stock - open <= 0) { await db.query("rollback"); return { ok: false, error: "Este prêmio está esgotado no momento." }; }
+    }
 
     const dup = await db.query(
       `select 1 from redemption_requests where broker_id = $1 and reward_id = $2 and status in ('novo','em_contato')`,
@@ -70,7 +74,7 @@ export async function setRequestStatus(requestId: string, next: RequestStatus): 
   const db = await pool.connect();
   try {
     await db.query("begin");
-    const req = (await db.query(`select broker_id, points_cost, status from redemption_requests where id = $1 for update`, [requestId])).rows[0];
+    const req = (await db.query(`select broker_id, reward_id, points_cost, status from redemption_requests where id = $1 for update`, [requestId])).rows[0];
     if (!req) { await db.query("rollback"); return { ok: false, error: "Pedido não encontrado." }; }
     if (!NEXT[req.status as RequestStatus].includes(next)) {
       await db.query("rollback"); return { ok: false, error: "Esse pedido não pode mudar para esse status." };
@@ -78,6 +82,12 @@ export async function setRequestStatus(requestId: string, next: RequestStatus): 
     if (next === "concluido") {
       const bal = (await db.query(`select total_points from broker_balance where broker_id = $1`, [req.broker_id])).rows[0];
       if (bal.total_points < req.points_cost) { await db.query("rollback"); return { ok: false, error: "O corretor não tem mais pontos suficientes (podem ter vencido)." }; }
+      // Estoque: baixa 1 unidade ao concluir (se o prêmio tem estoque controlado).
+      const rw = (await db.query(`select stock from rewards where id = $1 for update`, [req.reward_id])).rows[0];
+      if (rw && rw.stock !== null) {
+        if (rw.stock <= 0) { await db.query("rollback"); return { ok: false, error: "Sem estoque deste prêmio. Ajuste o estoque no catálogo antes de concluir." }; }
+        await db.query(`update rewards set stock = stock - 1 where id = $1`, [req.reward_id]);
+      }
     }
     await db.query(`update redemption_requests set status = $2, handled_by = $3 where id = $1`, [requestId, next, user.id]);
     await db.query(`insert into audit_log (actor_id, action, entity, entity_id, detail) values ($1,'pedido_status','redemption_request',$2,$3)`,

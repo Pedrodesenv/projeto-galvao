@@ -35,6 +35,13 @@ export async function requireStaff(): Promise<SessionUser> {
   return user;
 }
 
+/** Somente administrador (ações sensíveis: ajuste de pontos, redefinir senha). */
+export async function requireAdmin(): Promise<SessionUser> {
+  const user = await requireStaff();
+  if (user.role !== "admin") redirect("/admin");
+  return user;
+}
+
 /** Corretor com cadastro vinculado. */
 export async function requireBroker(): Promise<SessionUser & { brokerId: string }> {
   const user = await requireUser();

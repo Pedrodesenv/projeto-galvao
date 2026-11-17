@@ -27,6 +27,10 @@ export type Reward = {
   minLevelId: number;
   featured: boolean;
   active: boolean;
+  imageUrl: string;
+  stock: number | null;      // null = ilimitado
+  stockLeft: number | null;  // estoque menos pedidos em aberto; null = ilimitado
+  campaignId: string | null;
 };
 
 export type RequestStatus = "novo" | "em_contato" | "concluido" | "cancelado";
@@ -47,6 +51,8 @@ export type Campaign = {
   endsOn: string;
   goalPoints: number;
 };
+
+export type CampaignFull = Campaign & { active: boolean };
 
 export const STATUS_LABEL: Record<RequestStatus, string> = {
   novo: "Novo",

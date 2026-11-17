@@ -8,7 +8,7 @@ export default async function Corretores() {
 
   return (
     <>
-      <PageHeader title="Corretores" subtitle="Cadastro, acesso, desempenho e ranking" action={<button className="btn">+ Novo corretor</button>} />
+      <PageHeader title="Corretores" subtitle="Cadastro, acesso, desempenho e ranking" action={<Link href="/admin/corretores/novo" className="btn">+ Novo corretor</Link>} />
       <div className="card overflow-x-auto">
         <table className="w-full min-w-[760px]">
           <thead className="border-b border-line">

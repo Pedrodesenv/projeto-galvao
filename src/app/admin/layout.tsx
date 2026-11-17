@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import { Sidebar } from "@/components/sidebar";
+import { AdminMobileNav } from "@/components/admin-mobile-nav";
 import { getRequests } from "@/lib/data";
 import { requireStaff } from "@/lib/session";
 
@@ -15,7 +16,8 @@ async function AdminShell({ children }: { children: React.ReactNode }) {
   const user = await requireStaff();
   const pending = (await getRequests()).filter((r) => r.status === "novo").length;
   return (
-    <div className="flex min-h-screen">
+    <div className="flex min-h-screen flex-col md:flex-row">
+      <AdminMobileNav pending={pending} />
       <Suspense fallback={<aside className="hidden w-64 shrink-0 border-r border-line md:block" />}>
         <Sidebar pending={pending} name={user.name} roleLabel={user.role === "admin" ? "Administrador" : "Comercial"} />
       </Suspense>

@@ -3,21 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { SignOut } from "@/components/sign-out";
-
-const groups = [
-  { title: "Visão geral", items: [
-    { href: "/admin", label: "Dashboard" },
-    { href: "/admin/corretores", label: "Corretores" },
-  ]},
-  { title: "Programa", items: [
-    { href: "/admin/niveis", label: "Níveis e metas" },
-    { href: "/admin/catalogo", label: "Catálogo de prêmios" },
-    { href: "/admin/pedidos", label: "Pedidos de troca" },
-  ]},
-  { title: "Gestão", items: [
-    { href: "/admin/relatorios", label: "Relatórios" },
-  ]},
-];
+import { adminGroups as groups } from "@/components/admin-nav-data";
 
 export function Sidebar({ pending, name, roleLabel }: { pending: number; name: string; roleLabel: string }) {
   const path = usePathname();
@@ -59,7 +45,8 @@ export function Sidebar({ pending, name, roleLabel }: { pending: number; name: s
             <div className="text-[11px] uppercase text-muted">{roleLabel}</div>
           </div>
         </div>
-        <SignOut className="mt-3 w-full rounded-lg border border-line py-1.5 text-xs font-semibold text-muted transition hover:bg-surface-2 hover:text-ink" />
+        <Link href="/admin/conta" className="mt-3 block w-full rounded-lg border border-line py-1.5 text-center text-xs font-semibold text-muted transition hover:bg-surface-2 hover:text-ink">Minha conta</Link>
+        <SignOut className="mt-2 w-full rounded-lg border border-line py-1.5 text-xs font-semibold text-muted transition hover:bg-surface-2 hover:text-ink" />
       </div>
       </aside>
   );

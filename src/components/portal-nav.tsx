@@ -39,6 +39,7 @@ export function PortalNav({ name, levelName }: { name: string; levelName: string
             <div className="text-[11px] uppercase text-muted">Corretor · {levelName}</div>
           </div>
         </div>
+        <Link href="/portal/conta" className="mt-2 block w-full rounded-lg border border-line py-1.5 text-center text-xs font-semibold text-muted transition hover:bg-surface-2 hover:text-ink">Minha conta</Link>
         <SignOut className="mt-2 w-full rounded-lg border border-line py-1.5 text-xs font-semibold text-muted transition hover:bg-surface-2 hover:text-ink" />
         </div>
       </aside>
@@ -47,7 +48,7 @@ export function PortalNav({ name, levelName }: { name: string; levelName: string
       <header className="sticky top-0 z-10 flex items-center justify-between border-b border-line bg-black/80 px-4 py-3 backdrop-blur md:hidden">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src="/logo.png" alt="Galvão Amorim" className="h-8 w-auto rounded" />
-        <span className="flex items-center gap-3 text-xs text-muted">{name.split(" ")[0]} · {levelName}<SignOut className="rounded-md border border-line px-2 py-1 font-semibold" /></span>
+        <span className="flex items-center gap-3 text-xs text-muted"><Link href="/portal/conta" className="underline-offset-2 hover:underline">{name.split(" ")[0]}</Link> · {levelName}<SignOut className="rounded-md border border-line px-2 py-1 font-semibold" /></span>
       </header>
       <nav className="fixed inset-x-0 bottom-0 z-10 grid grid-cols-4 border-t border-line bg-black/90 backdrop-blur md:hidden">
         {items.map((i) => (

@@ -18,7 +18,12 @@ export default async function Catalogo() {
           const pct = Math.min(100, (pts / r.pointsCost) * 100);
           return (
             <article key={r.id} className="card overflow-hidden">
-              <div className="grid h-36 place-items-center bg-gradient-to-br from-brand-soft to-surface-2 text-xs uppercase tracking-widest text-muted">Foto do prêmio</div>
+              {r.imageUrl ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={r.imageUrl} alt={r.name} className="h-36 w-full object-cover" />
+              ) : (
+                <div className="grid h-36 place-items-center bg-gradient-to-br from-brand-soft to-surface-2 text-xs uppercase tracking-widest text-muted">Foto do prêmio</div>
+              )}
               <div className="p-5">
                 <h3 className="font-bold leading-snug">{r.name}</h3>
                 <p className="mt-1 text-sm text-muted">{r.description}</p>
@@ -27,7 +32,7 @@ export default async function Catalogo() {
                   <LevelBadge name={minLevel.name} />
                 </div>
                 <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-white/10"><div className="h-full rounded-full bg-brand" style={{ width: `${pct}%` }} /></div>
-                <div className="mt-4"><ClaimButton rewardId={r.id} cost={r.pointsCost} available={pts} minLevelName={minLevel.name} levelOk={levelOk} alreadyRequested={open.has(r.id)} /></div>
+                <div className="mt-4"><ClaimButton rewardId={r.id} cost={r.pointsCost} available={pts} minLevelName={minLevel.name} levelOk={levelOk} alreadyRequested={open.has(r.id)} soldOut={r.stockLeft === 0} /></div>
               </div>
             </article>
           );
