@@ -1,0 +1,15 @@
+services:
+  portal-corretor:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: portal_corretor_galvao
+    restart: always
+    env_file:
+      - .env
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.portal-corretor-galvao.entrypoints=websecure"
+      - "traefik.http.routers.portal-corretor-galvao.rule=Host(`portal-galvao.virtusconsultoria.com.br`)"
+      - "traefik.http.routers.portal-corretor-galvao.tls.certresolver=letsencrypt"
+      - "traefik.http.services.portal-corretor-galvao.loadbalancer.server.port=3000"
