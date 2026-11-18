@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import { Sidebar } from "@/components/sidebar";
 import { AdminMobileNav } from "@/components/admin-mobile-nav";
-import { getRequests } from "@/lib/data";
+import { getPendingCount } from "@/lib/data";
 import { requireStaff } from "@/lib/session";
 
 export default function AdminLayout({ children }: LayoutProps<"/admin">) {
@@ -14,7 +14,7 @@ export default function AdminLayout({ children }: LayoutProps<"/admin">) {
 
 async function AdminShell({ children }: { children: React.ReactNode }) {
   const user = await requireStaff();
-  const pending = (await getRequests()).filter((r) => r.status === "novo").length;
+  const pending = await getPendingCount();
   return (
     <div className="flex min-h-screen flex-col md:flex-row">
       <AdminMobileNav pending={pending} />

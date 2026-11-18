@@ -105,6 +105,13 @@ const toRequest = (r: { id: string; broker_id: string; reward_id: string; points
   id: r.id, brokerId: r.broker_id, rewardId: r.reward_id, pointsCost: r.points_cost, status: r.status, createdAt: r.created_at.toISOString(),
 });
 
+// Só o número de pedidos novos (menu lateral) — uma consulta leve.
+export async function getPendingCount(): Promise<number> {
+  await requireStaff();
+  const { rows } = await pool.query(`select count(*)::int as n from redemption_requests where status = 'novo'`);
+  return rows[0].n;
+}
+
 // Todos os pedidos (equipe).
 export async function getRequests(): Promise<RedemptionRequest[]> {
   await requireStaff();

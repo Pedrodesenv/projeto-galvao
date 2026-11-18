@@ -1,4 +1,5 @@
 import "server-only";
+import { cache } from "react";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { auth } from "./auth";
@@ -8,7 +9,7 @@ export type Role = "admin" | "comercial" | "corretor";
 export type SessionUser = { id: string; name: string; email: string; role: Role; brokerId: string | null };
 
 /** Lê a sessão no banco e junta o perfil. Retorna null se não houver login válido ou perfil ativo. */
-export async function getSessionUser(): Promise<SessionUser | null> {
+export const getSessionUser = cache(async (): Promise<SessionUser | null> => {
   const session = await auth.api.getSession({ headers: await headers() });
   if (!session) return null;
   const { rows } = await pool.query(
@@ -19,7 +20,7 @@ export async function getSessionUser(): Promise<SessionUser | null> {
   );
   if (rows.length === 0) return null;
   return { id: session.user.id, name: rows[0].full_name, email: session.user.email, role: rows[0].role, brokerId: rows[0].broker_id };
-}
+});
 
 /** Qualquer usuário logado. */
 export async function requireUser(): Promise<SessionUser> {
