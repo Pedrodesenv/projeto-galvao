@@ -1,5 +1,6 @@
 "use client";
 
+import { ThemeToggle } from "@/components/theme-toggle";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { SignOut } from "@/components/sign-out";
@@ -10,7 +11,7 @@ export function Sidebar({ pending, name, roleLabel }: { pending: number; name: s
   const active = (href: string) => (href === "/admin" ? path === href : path.startsWith(href));
 
   return (
-    <aside className="sticky top-0 hidden h-screen w-64 shrink-0 flex-col border-r border-line bg-black/40 p-4 md:flex">
+    <aside className="sticky top-0 hidden h-screen w-64 shrink-0 flex-col border-r border-line bg-bg/40 p-4 md:flex">
       <div className="px-1 pb-6 pt-2">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src="/logo.png" alt="Galvão Amorim Construtora" className="w-full rounded-md" />
@@ -30,7 +31,7 @@ export function Sidebar({ pending, name, roleLabel }: { pending: number; name: s
               >
                 {i.label}
                 {i.href === "/admin/pedidos" && pending > 0 && (
-                  <span className="rounded-full bg-brand px-2 py-0.5 text-[11px] font-bold text-black">{pending}</span>
+                  <span className="rounded-full bg-brand px-2 py-0.5 text-[11px] font-bold text-on-brand">{pending}</span>
                 )}
               </Link>
             ))}
@@ -46,6 +47,7 @@ export function Sidebar({ pending, name, roleLabel }: { pending: number; name: s
           </div>
         </div>
         <Link href="/admin/conta" className="mt-3 block w-full rounded-lg border border-line py-1.5 text-center text-xs font-semibold text-muted transition hover:bg-surface-2 hover:text-ink">Minha conta</Link>
+        <ThemeToggle className="mt-2 w-full rounded-lg border border-line py-1.5 text-xs font-semibold text-muted transition hover:bg-surface-2 hover:text-ink" />
         <SignOut className="mt-2 w-full rounded-lg border border-line py-1.5 text-xs font-semibold text-muted transition hover:bg-surface-2 hover:text-ink" />
       </div>
       </aside>

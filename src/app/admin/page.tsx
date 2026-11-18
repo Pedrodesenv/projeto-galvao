@@ -31,7 +31,7 @@ export default async function Dashboard() {
             {dist.map(({ l, n }) => (
               <div key={l.id} className="flex items-center gap-3">
                 <div className="w-24"><LevelBadge name={l.name} /></div>
-                <div className="h-2.5 flex-1 overflow-hidden rounded-full bg-white/5">
+                <div className="h-2.5 flex-1 overflow-hidden rounded-full bg-ink/5">
                   <div className="h-full rounded-full bg-brand" style={{ width: `${(n / max) * 100}%` }} />
                 </div>
                 <div className="w-6 text-right text-sm font-semibold">{n}</div>

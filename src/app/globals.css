@@ -1,24 +1,42 @@
 @import "tailwindcss";
+@custom-variant dark (&:not(:where([data-theme="light"], [data-theme="light"] *)));
 
 @theme inline {
-  --color-bg: #0b0b0b;
-  --color-surface: #111113;
-  --color-surface-2: #17171a;
-  --color-line: #26262b;
-  --color-ink: #f4f4f5;
-  --color-muted: #8b8b94;
-  --color-brand: #ececea;
-  --color-brand-soft: #232323;
-  --color-ok: #34d399;
-  --color-info: #38bdf8;
-  --color-bad: #f87171;
+  --color-bg: var(--c-bg);
+  --color-surface: var(--c-surface);
+  --color-surface-2: var(--c-surface-2);
+  --color-line: var(--c-line);
+  --color-ink: var(--c-ink);
+  --color-muted: var(--c-muted);
+  --color-brand: var(--c-brand);
+  --color-brand-soft: var(--c-brand-soft);
+  --color-on-brand: var(--c-on-brand);
+  --color-ok: var(--c-ok);
+  --color-info: var(--c-info);
+  --color-bad: var(--c-bad);
   --font-sans: var(--font-outfit), system-ui, sans-serif;
+}
+
+:root {
+  color-scheme: dark;
+  --c-bg: #0b0b0b; --c-surface: #111113; --c-surface-2: #17171a; --c-line: #26262b;
+  --c-ink: #f4f4f5; --c-muted: #8b8b94; --c-brand: #ececea; --c-brand-soft: #232323; --c-on-brand: #000000;
+  --c-ok: #34d399; --c-info: #38bdf8; --c-bad: #f87171;
+  --glow-1: rgba(255, 255, 255, 0.07); --glow-2: rgba(255, 255, 255, 0.035);
+}
+
+[data-theme="light"] {
+  color-scheme: light;
+  --c-bg: #f4f4f2; --c-surface: #ffffff; --c-surface-2: #f0f0ee; --c-line: #dcdcd8;
+  --c-ink: #18181b; --c-muted: #5f5f68; --c-brand: #1f1f23; --c-brand-soft: #e6e6e3; --c-on-brand: #ffffff;
+  --c-ok: #047857; --c-info: #0369a1; --c-bad: #b91c1c;
+  --glow-1: rgba(0, 0, 0, 0.04); --glow-2: rgba(0, 0, 0, 0.02);
 }
 
 body {
   background:
-    radial-gradient(1200px 600px at 85% -10%, rgba(255, 255, 255, 0.07), transparent 60%),
-    radial-gradient(900px 500px at -10% 40%, rgba(255, 255, 255, 0.035), transparent 60%),
+    radial-gradient(1200px 600px at 85% -10%, var(--glow-1), transparent 60%),
+    radial-gradient(900px 500px at -10% 40%, var(--glow-2), transparent 60%),
     var(--color-bg);
   color: var(--color-ink);
   font-family: var(--font-sans);
@@ -27,7 +45,7 @@ body {
 .card { @apply rounded-2xl border border-line bg-surface/80 backdrop-blur; }
 .th { @apply px-4 py-3 text-[11px] font-semibold uppercase tracking-wider text-muted; }
 .td { @apply px-4 py-3 text-sm; }
-.btn { @apply inline-flex items-center gap-2 rounded-lg bg-brand px-3.5 py-2 text-sm font-semibold text-black transition hover:brightness-110; }
+.btn { @apply inline-flex items-center gap-2 rounded-lg bg-brand px-3.5 py-2 text-sm font-semibold text-on-brand transition hover:brightness-110; }
 .label { @apply mb-1.5 block text-[11px] font-semibold uppercase tracking-wider text-muted; }
 .input { @apply w-full rounded-lg border border-line bg-surface-2 px-3 py-2 text-sm text-ink outline-none transition placeholder:text-muted/60 focus:border-brand; }
 .btn-ghost { @apply inline-flex items-center gap-2 rounded-lg border border-line px-3.5 py-2 text-sm font-medium text-ink transition hover:bg-surface-2; }
@@ -35,3 +53,4 @@ body {
 @layer base {
   th { text-align: left; }
 }
+

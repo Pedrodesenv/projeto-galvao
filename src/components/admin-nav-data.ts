@@ -11,5 +11,6 @@ export const adminGroups = [
   ]},
   { title: "Gestão", items: [
     { href: "/admin/relatorios", label: "Relatórios" },
+    { href: "/admin/sienge", label: "Sienge" },
   ]},
 ];

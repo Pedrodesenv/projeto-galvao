@@ -25,13 +25,13 @@ export default async function MinhasMetas() {
           <div className="text-right text-sm font-semibold">{next ? `Faltam ${next.minSales - broker.salesInWindow} para ${next.name}` : "Nível máximo"}</div>
         </div>
         <div className="mt-1 text-xs text-muted">{broker.salesInWindow} {broker.salesInWindow === 1 ? "venda válida" : "vendas válidas"} nos últimos 18 meses</div>
-        <div className="mt-4 h-2 overflow-hidden rounded-full bg-white/10"><div className="h-full rounded-full bg-brand" style={{ width: `${Math.max(levelPct, 4)}%` }} /></div>
+        <div className="mt-4 h-2 overflow-hidden rounded-full bg-ink/10"><div className="h-full rounded-full bg-brand" style={{ width: `${Math.max(levelPct, 4)}%` }} /></div>
       </section>
 
       {campaign && (
       <section className="card mt-4 p-5 md:p-6">
         <div className="flex flex-wrap items-center gap-2 text-[11px] font-bold uppercase">
-          <span className="rounded-md bg-brand px-2 py-1 text-black">Campanha ativa</span>
+          <span className="rounded-md bg-brand px-2 py-1 text-on-brand">Campanha ativa</span>
           <span className="rounded-md border border-line px-2 py-1 text-muted">{dateBR(campaign.startsOn)} a {dateBR(campaign.endsOn)}</span>
         </div>
         <h2 className="mt-3 text-2xl font-extrabold uppercase leading-tight md:text-3xl">{campaign.name}</h2>
@@ -45,7 +45,7 @@ export default async function MinhasMetas() {
           </div>
           <div className="rounded-xl border border-line bg-surface-2 p-4">
             <div className="flex justify-between text-[11px] font-semibold uppercase tracking-wider text-muted"><span>Progresso da meta</span><span className="text-ink">{Math.round(goalPct)}%</span></div>
-            <div className="mt-4 h-2 overflow-hidden rounded-full bg-white/10"><div className="h-full rounded-full bg-brand" style={{ width: `${goalPct}%` }} /></div>
+            <div className="mt-4 h-2 overflow-hidden rounded-full bg-ink/10"><div className="h-full rounded-full bg-brand" style={{ width: `${goalPct}%` }} /></div>
             {expiring && <div className="mt-3 text-xs text-muted">{pontos(expiring.points)} {expiring.points === 1 ? "vence" : "vencem"} em {dateBR(expiring.expiresOn!)}</div>}
           </div>
         </div>

@@ -23,10 +23,10 @@ export function Stat({ label, value, hint }: { label: string; value: ReactNode; 
 }
 
 const levelColor: Record<string, string> = {
-  Bronze: "bg-orange-500/15 text-orange-400",
-  Prata: "bg-slate-300/15 text-slate-200",
-  Ouro: "bg-yellow-400/15 text-yellow-300",
-  Diamante: "bg-cyan-400/15 text-cyan-300",
+  Bronze: "bg-orange-500/15 text-orange-600 dark:text-orange-400",
+  Prata: "bg-slate-400/20 text-ink",
+  Ouro: "bg-yellow-400/15 text-yellow-700 dark:text-yellow-300",
+  Diamante: "bg-cyan-400/15 text-cyan-700 dark:text-cyan-300",
 };
 
 export function LevelBadge({ name }: { name: string }) {
@@ -35,7 +35,7 @@ export function LevelBadge({ name }: { name: string }) {
 
 export function Pill({ children, tone = "muted" }: { children: ReactNode; tone?: "muted" | "ok" | "info" | "bad" | "brand" }) {
   const t = {
-    muted: "bg-white/5 text-muted", ok: "bg-ok/15 text-ok", info: "bg-info/15 text-info",
+    muted: "bg-ink/5 text-muted", ok: "bg-ok/15 text-ok", info: "bg-info/15 text-info",
     bad: "bg-bad/15 text-bad", brand: "bg-brand/15 text-brand",
   }[tone];
   return <span className={`rounded-full px-2.5 py-1 text-[11px] font-semibold ${t}`}>{children}</span>;
