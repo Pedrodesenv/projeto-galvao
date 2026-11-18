@@ -19,7 +19,7 @@ export function PortalNav({ name, levelName }: { name: string; levelName: string
   return (
     <>
       {/* Desktop */}
-      <aside className="sticky top-0 hidden h-screen w-64 shrink-0 flex-col border-r border-line bg-bg/40 p-4 md:flex">
+      <aside className="sticky top-0 hidden h-screen w-64 shrink-0 flex-col overflow-y-auto border-r border-line bg-bg/40 p-4 md:flex">
         <div className="px-1 pb-6 pt-2">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src="/logo.png" alt="Galvão Amorim Construtora" className="w-full rounded-md" />
