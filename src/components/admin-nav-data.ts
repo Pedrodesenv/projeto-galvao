@@ -1,16 +1,23 @@
 export const adminGroups = [
   { title: "Visão geral", items: [
     { href: "/admin", label: "Dashboard" },
-    { href: "/admin/corretores", label: "Corretores" },
+    { href: "/admin/comunicados", label: "Comunicados" },
   ]},
-  { title: "Programa", items: [
-    { href: "/admin/niveis", label: "Níveis e metas" },
-    { href: "/admin/campanhas", label: "Campanhas" },
-    { href: "/admin/catalogo", label: "Catálogo de prêmios" },
-    { href: "/admin/pedidos", label: "Pedidos de troca" },
+  { title: "Recompensas", items: [
+    { href: "/admin/wishlist", label: "Wishlist GA" },
+    { href: "/admin/vendas", label: "Vendas e pontos" },
+    { href: "/admin/resgates", label: "Resgates" },
+  ]},
+  { title: "Comunidade", items: [
+    { href: "/admin/agenda", label: "Agenda & treinamentos" },
+    { href: "/admin/empreendimentos", label: "Empreendimentos" },
+    { href: "/admin/corretores", label: "Corretores" },
+    { href: "/admin/regulamento", label: "Regulamento" },
   ]},
   { title: "Gestão", items: [
     { href: "/admin/relatorios", label: "Relatórios" },
     { href: "/admin/sienge", label: "Sienge" },
   ]},
+  // Sistema anterior (ocultos do menu, o código continua em src/app/admin):
+  //   /admin/niveis, /admin/campanhas, /admin/catalogo, /admin/pedidos
 ];

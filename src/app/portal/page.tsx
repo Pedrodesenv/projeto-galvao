@@ -1,91 +1,181 @@
-import { LevelBadge, PageHeader } from "@/components/ui";
-import { availablePoints, dateBR, pts as pontos, getCampaign, getCurrentBroker, getLedger, getLevels, getRewards, levelFor } from "@/lib/data";
+import Link from "next/link";
+import {
+  ME, NOTICE_LABEL, EVENT_LABEL, dateParts, formatDate, getCatalog, getDevelopments,
+  getEvents, getNotices, getPointsSummary, nf,
+} from "@/lib/conexao";
 
-export default async function MinhasMetas() {
-  const [broker, levels, campaign, rewards] = await Promise.all([getCurrentBroker(), getLevels(), getCampaign(), getRewards()]);
-  const ledger = await getLedger(broker.id);
-  const level = levelFor(broker.salesInWindow, levels);
-  const next = levels.find((l) => l.minSales > broker.salesInWindow);
-  const levelPct = next ? Math.min(100, ((broker.salesInWindow - level.minSales) / (next.minSales - level.minSales)) * 100) : 100;
+export const metadata = { title: "Início · Conexão GA" };
 
-  const pts = availablePoints(broker);
-  const ruler = [...rewards].filter((r) => r.active).sort((a, b) => a.pointsCost - b.pointsCost);
-  const nextReward = ruler.find((r) => r.pointsCost > pts);
-  const goalPct = campaign ? Math.min(100, (pts / campaign.goalPoints) * 100) : 0;
-  const expiring = ledger.filter((l) => l.expiresOn).sort((a, b) => a.expiresOn!.localeCompare(b.expiresOn!))[0];
+const CYCLE = { start: "2026-12-16", end: "2027-12-31", redeemUntil: "31/03/2028" };
+
+function cycleProgress(today: string) {
+  const t = (s: string) => new Date(s).getTime();
+  return Math.min(100, Math.max(0, ((t(today) - t(CYCLE.start)) / (t(CYCLE.end) - t(CYCLE.start))) * 100));
+}
+
+export default async function InicioPage() {
+  const [notices, events, devs, catalog, sum] = await Promise.all([
+    getNotices(), getEvents(), getDevelopments(), getCatalog(), getPointsSummary(),
+  ]);
+  const next = events.find((e) => e.enrolled) ?? events[0];
+  const nd = dateParts(next.date);
+  const wish = ["rimowa-classic", "macbook-air"]
+    .map((id) => catalog.find((i) => i.id === id)!)
+    .filter(Boolean);
+  const progress = cycleProgress(ME.rankUpdated);
+  const first = ME.name.split(" ")[0];
+
+  const kpis = [
+    <div key="a">
+      <div className="kicker">Saldo disponível</div>
+      <div className="mt-3 flex items-baseline gap-1.5">
+        <span className="figure text-4xl text-brand">{nf(sum.available)}</span>
+        <span className="text-xs text-muted">pts</span>
+      </div>
+      <p className="mt-2 text-xs font-light text-muted">Pronto para resgate na Wishlist GA</p>
+    </div>,
+    <div key="b">
+      <div className="kicker">Pontos pendentes</div>
+      <div className="mt-3 flex items-baseline gap-1.5">
+        <span className="figure text-4xl">{nf(sum.pending)}</span>
+        <span className="text-xs text-muted">pts</span>
+      </div>
+      <p className="mt-2 text-xs font-light text-muted">Creditados junto com a liberação da comissão</p>
+    </div>,
+    <div key="c">
+      <div className="kicker">Sua colocação</div>
+      <div className="figure mt-3 text-4xl">{ME.rank}<sup className="text-base">º</sup></div>
+      <Link href="/portal/ranking" className="mt-2 inline-block text-xs font-light underline">Ver ranking do ciclo</Link>
+    </div>,
+    <div key="d">
+      <div className="kicker">Próximo encontro</div>
+      <p className="mt-3 text-[15px] font-medium leading-snug">{next.title}</p>
+      <p className="mt-2 text-[11px] font-light text-muted">
+        {nd.day}/{String(new Date(next.date).getUTCMonth() + 1).padStart(2, "0")} · {next.time}
+        {next.enrolled ? " · Inscrição confirmada" : ""}
+      </p>
+    </div>,
+  ];
 
   return (
     <>
-      <PageHeader title="Minhas metas e conquistas" subtitle={`Olá, ${broker.name.split(" ")[0]}. Acompanhe seu desempenho e desbloqueie benefícios exclusivos.`} />
+      <header className="mb-6">
+        <div className="kicker">Conexão GA</div>
+        <h1 className="h-page mt-1">Início</h1>
+      </header>
 
-      <section className="card p-5 md:p-6">
-        <div className="text-[11px] font-semibold uppercase tracking-wider text-muted">Nível de parceria atual</div>
-        <div className="mt-2 flex items-end justify-between gap-4">
-          <div className="text-4xl font-extrabold uppercase tracking-tight md:text-5xl">{level.name}</div>
-          <div className="text-right text-sm font-semibold">{next ? `Faltam ${next.minSales - broker.salesInWindow} para ${next.name}` : "Nível máximo"}</div>
+      <section className="mb-4 grid gap-6 rounded bg-side p-6 text-side-ink md:grid-cols-[1.4fr_1fr] md:p-8">
+        <div>
+          <div className="text-[10px] font-semibold uppercase tracking-[0.2em] text-brand">Ciclo 2026/2027</div>
+          <h2 className="mt-3 text-4xl font-light uppercase tracking-[0.18em]">Olá, {first}.</h2>
+          <p className="mt-5 max-w-[52ch] text-sm font-light text-side-muted">
+            Cada venda aproxima você do que deseja. Acompanhe seus pontos, escolha seu próximo prêmio e
+            garanta sua vaga nos próximos encontros.
+          </p>
         </div>
-        <div className="mt-1 text-xs text-muted">{broker.salesInWindow} {broker.salesInWindow === 1 ? "venda válida" : "vendas válidas"} nos últimos 18 meses</div>
-        <div className="mt-4 h-2 overflow-hidden rounded-full bg-ink/10"><div className="h-full rounded-full bg-brand" style={{ width: `${Math.max(levelPct, 4)}%` }} /></div>
+        <div className="self-end">
+          <div className="flex justify-between text-[11px] font-light text-side-muted">
+            <span>{formatDate(CYCLE.start)}</span><span>{formatDate(CYCLE.end)}</span>
+          </div>
+          <div className="my-2 h-px bg-side-line">
+            <div className="h-px bg-brand" style={{ width: `${progress}%` }} />
+          </div>
+          <div className="text-[11px] font-light text-side-muted">Resgates do saldo até {CYCLE.redeemUntil}</div>
+        </div>
       </section>
 
-      {campaign && (
-      <section className="card mt-4 p-5 md:p-6">
-        <div className="flex flex-wrap items-center gap-2 text-[11px] font-bold uppercase">
-          <span className="rounded-md bg-brand px-2 py-1 text-on-brand">Campanha ativa</span>
-          <span className="rounded-md border border-line px-2 py-1 text-muted">{dateBR(campaign.startsOn)} a {dateBR(campaign.endsOn)}</span>
-        </div>
-        <h2 className="mt-3 text-2xl font-extrabold uppercase leading-tight md:text-3xl">{campaign.name}</h2>
-        <p className="text-sm text-muted">Desbloqueie prêmios exclusivos conforme sua pontuação.</p>
+      <div className="mb-4 grid grid-cols-2 gap-3.5 xl:grid-cols-4">
+        {kpis.map((k, i) => <div key={i} className="card p-5">{k}</div>)}
+      </div>
 
-        <div className="mt-5 grid gap-3 sm:grid-cols-2">
-          <div className="rounded-xl border border-line bg-surface-2 p-4">
-            <div className="text-[11px] font-semibold uppercase tracking-wider text-muted">Seu saldo</div>
-            <div className="mt-1 text-3xl font-extrabold">{pts} <span className="text-sm font-medium text-muted">/ {campaign.goalPoints} pts</span></div>
-            {broker.reserved > 0 && <div className="text-xs text-muted">{broker.reserved} pts reservados em pedidos</div>}
-          </div>
-          <div className="rounded-xl border border-line bg-surface-2 p-4">
-            <div className="flex justify-between text-[11px] font-semibold uppercase tracking-wider text-muted"><span>Progresso da meta</span><span className="text-ink">{Math.round(goalPct)}%</span></div>
-            <div className="mt-4 h-2 overflow-hidden rounded-full bg-ink/10"><div className="h-full rounded-full bg-brand" style={{ width: `${goalPct}%` }} /></div>
-            {expiring && <div className="mt-3 text-xs text-muted">{pontos(expiring.points)} {expiring.points === 1 ? "vence" : "vencem"} em {dateBR(expiring.expiresOn!)}</div>}
-          </div>
+      <section className="card mb-4 p-6">
+        <div className="mb-3 flex items-baseline justify-between">
+          <h2 className="text-lg font-medium">Comunicados recentes</h2>
+          <Link href="/portal/comunicados" className="text-xs font-light underline">Ver todos os comunicados</Link>
         </div>
-
-        <div className="mt-6 flex items-center justify-between text-[11px] font-semibold uppercase tracking-wider text-muted">
-          <span>Régua de prêmios</span>
-          {nextReward && <span className="normal-case text-ink">Faltam {pontos(nextReward.pointsCost - pts)} para {nextReward.name}</span>}
-        </div>
-        <ol className="mt-3 grid grid-cols-2 gap-3 md:grid-cols-5">
-          {ruler.map((r) => {
-            const done = pts >= r.pointsCost;
-            return (
-              <li key={r.id} className={`rounded-xl border p-3 ${done ? "border-brand/60 bg-brand-soft" : "border-line bg-surface-2"}`}>
-                <div className={`text-xs font-bold ${done ? "text-brand" : "text-muted"}`}>{r.pointsCost} PTS {done && "✓"}</div>
-                <div className="mt-1 text-sm font-semibold leading-snug">{r.name}</div>
-                {r.featured && <div className="mt-1 text-[10px] font-bold uppercase text-muted">Prêmio principal</div>}
-              </li>
-            );
-          })}
-        </ol>
+        {notices.slice(0, 3).map((n) => (
+          <div key={n.id} className="flex gap-3 border-b border-line py-3 last:border-b-0">
+            <span className="mt-1.5 size-1.5 shrink-0 rounded-full bg-brand" />
+            <div>
+              <div className="kicker">{NOTICE_LABEL[n.kind]} · {formatDate(n.date)}</div>
+              <div className="mt-1 text-sm">{n.title}</div>
+            </div>
+          </div>
+        ))}
       </section>
-      )}
 
-      <section className="mt-6">
-        <h2 className="mb-3 text-sm font-bold uppercase tracking-wider">Mapa de benefícios</h2>
-        <p className="mb-3 text-xs text-muted">O nível conta as vendas dos últimos 18 meses.</p>
-        <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
-          {levels.map((l) => {
-            const current = l.id === level.id;
-            const locked = l.minSales > broker.salesInWindow;
+      <div className="mb-4 grid gap-4 lg:grid-cols-[1.15fr_1fr]">
+        <section className="card p-6">
+          <div className="mb-4 flex items-baseline justify-between">
+            <h2 className="text-lg font-medium">Sua wishlist</h2>
+            <Link href="/portal/catalogo" className="text-xs font-light underline">Abrir minha wishlist</Link>
+          </div>
+          <div className="space-y-5">
+            {wish.map((w) => {
+              const missing = w.points - sum.available;
+              const covered = sum.available + sum.pending >= w.points;
+              return (
+                <div key={w.id} className="flex gap-4">
+                  <div className="grid size-14 shrink-0 place-items-center bg-tile text-muted">
+                    <svg viewBox="0 0 24 24" className="size-6" fill="none" stroke="currentColor" strokeWidth={1}>
+                      <rect x="5" y="6" width="14" height="12" rx="2" />
+                    </svg>
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex justify-between gap-3">
+                      <div className="kicker">{w.brand}</div>
+                      <div className="text-xs font-medium">{nf(w.points)} pts</div>
+                    </div>
+                    <div className="text-sm">{w.name}</div>
+                    <div className="my-2 h-0.5 bg-line">
+                      <div className="h-0.5 bg-brand" style={{ width: `${Math.min(100, (sum.available / w.points) * 100)}%` }} />
+                    </div>
+                    <div className="text-[11px] font-light text-muted">
+                      {missing <= 0 ? "Pronto para resgate" : `Faltam ${nf(missing)} pts`}
+                      {missing > 0 && covered ? " · seus pontos pendentes cobrem a diferença" : ""}
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </section>
+
+        <section className="card p-6">
+          <div className="mb-3 flex items-baseline justify-between">
+            <h2 className="text-lg font-medium">Agenda</h2>
+            <Link href="/portal/agenda" className="text-xs font-light underline">Ver todos</Link>
+          </div>
+          {events.slice(0, 3).map((e) => {
+            const d = dateParts(e.date);
             return (
-              <div key={l.id} className={`card p-4 ${locked ? "opacity-60" : ""} ${current ? "ring-1 ring-brand/70" : ""}`}>
-                <div className="flex items-center justify-between"><LevelBadge name={l.name} />{current && <span className="text-[10px] font-bold uppercase text-brand">Nível atual</span>}</div>
-                <div className="mt-2 text-xs text-muted">{l.minSales === 0 ? "Nível inicial" : `${l.minSales}+ vendas em 18 meses`}</div>
-                <ul className="mt-3 space-y-1.5 text-xs text-muted">{l.benefits.map((b) => <li key={b} className="flex gap-2"><span className="text-brand">›</span>{b}</li>)}</ul>
+              <div key={e.id} className="flex gap-4 border-b border-line py-3.5 last:border-b-0">
+                <div className="w-9 text-center">
+                  <div className="figure text-2xl">{d.day}</div>
+                  <div className="text-[9px] font-semibold uppercase tracking-wider text-muted">{d.month}</div>
+                </div>
+                <div>
+                  <div className="kicker">{EVENT_LABEL[e.kind]}</div>
+                  <div className="mt-0.5 text-sm">{e.title}</div>
+                </div>
               </div>
             );
           })}
-        </div>
-      </section>
+        </section>
+      </div>
+
+      <div className="mb-3 flex items-baseline justify-between">
+        <h2 className="text-lg font-medium">Lançamentos</h2>
+        <Link href="/portal/empreendimentos" className="text-xs font-light underline">Books e tabelas</Link>
+      </div>
+      <div className="grid gap-4 md:grid-cols-3">
+        {devs.map((d) => (
+          <Link key={d.id} href="/portal/empreendimentos" className="flex h-44 flex-col justify-end rounded bg-side p-6 text-side-ink">
+            <div className="text-xl font-light uppercase tracking-[0.18em]">{d.name}</div>
+            <div className="mt-1.5 text-[11px] font-light text-side-muted">{d.district.replace(", João Pessoa", "")}</div>
+          </Link>
+        ))}
+      </div>
     </>
   );
 }

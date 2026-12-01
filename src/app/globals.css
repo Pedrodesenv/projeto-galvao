@@ -14,23 +14,52 @@
   --color-ok: var(--c-ok);
   --color-info: var(--c-info);
   --color-bad: var(--c-bad);
+
+  /* novos — Conexão GA */
+  --color-side: var(--c-side);
+  --color-side-ink: var(--c-side-ink);
+  --color-side-muted: var(--c-side-muted);
+  --color-side-line: var(--c-side-line);
+  --color-side-hover: var(--c-side-hover);
+  --color-tile: var(--c-tile);
+
   --font-sans: var(--font-outfit), system-ui, sans-serif;
 }
 
 :root {
   color-scheme: dark;
-  --c-bg: #0b0b0b; --c-surface: #111113; --c-surface-2: #17171a; --c-line: #26262b;
-  --c-ink: #f4f4f5; --c-muted: #8b8b94; --c-brand: #ececea; --c-brand-soft: #232323; --c-on-brand: #000000;
-  --c-ok: #34d399; --c-info: #38bdf8; --c-bad: #f87171;
-  --glow-1: rgba(255, 255, 255, 0.07); --glow-2: rgba(255, 255, 255, 0.035);
+  --c-bg: #0b0b0a; --c-surface: #121211; --c-surface-2: #1a1917; --c-line: #272623;
+  --c-ink: #f5f3ef; --c-muted: #8d887f;
+  --c-brand: #c49a74; --c-brand-soft: #2a2119; --c-on-brand: #15100b;
+  --c-ok: #6fae7d; --c-info: #7fa8c4; --c-bad: #d08b84;
+
+  /* sidebar: permanece escura nos dois temas */
+  --c-side: #0e0e0d; --c-side-ink: #ffffff;
+  --c-side-muted: rgba(255, 255, 255, 0.6);
+  --c-side-line: rgba(255, 255, 255, 0.08);
+  --c-side-hover: rgba(255, 255, 255, 0.06);
+
+  /* fundo das imagens de prêmio */
+  --c-tile: #1c1a17;
+
+  --glow-1: rgba(196, 154, 116, 0.07); --glow-2: rgba(255, 255, 255, 0.025);
 }
 
 [data-theme="light"] {
   color-scheme: light;
-  --c-bg: #f4f4f2; --c-surface: #ffffff; --c-surface-2: #f0f0ee; --c-line: #dcdcd8;
-  --c-ink: #18181b; --c-muted: #5f5f68; --c-brand: #1f1f23; --c-brand-soft: #e6e6e3; --c-on-brand: #ffffff;
-  --c-ok: #047857; --c-info: #0369a1; --c-bad: #b91c1c;
-  --glow-1: rgba(0, 0, 0, 0.04); --glow-2: rgba(0, 0, 0, 0.02);
+  --c-bg: #f6f4ef; --c-surface: #ffffff; --c-surface-2: #efece5; --c-line: #e6e1d8;
+  --c-ink: #171615; --c-muted: #6e6a62;
+  --c-brand: #946340; --c-brand-soft: #f2e9e0; --c-on-brand: #ffffff;
+  --c-ok: #3f6b4a; --c-info: #2f6080; --c-bad: #a14b40;
+
+  --c-side: #121211; --c-side-ink: #ffffff;
+  --c-side-muted: rgba(255, 255, 255, 0.6);
+  --c-side-line: rgba(255, 255, 255, 0.08);
+  --c-side-hover: rgba(255, 255, 255, 0.06);
+
+  --c-tile: #eae4da;
+
+  --glow-1: rgba(148, 99, 64, 0.05); --glow-2: rgba(0, 0, 0, 0.02);
 }
 
 body {
@@ -50,7 +79,22 @@ body {
 .input { @apply w-full rounded-lg border border-line bg-surface-2 px-3 py-2 text-sm text-ink outline-none transition placeholder:text-muted/60 focus:border-brand; }
 .btn-ghost { @apply inline-flex items-center gap-2 rounded-lg border border-line px-3.5 py-2 text-sm font-medium text-ink transition hover:bg-surface-2; }
 
+/* ---- novos utilitários do Conexão GA ---- */
+
+/* título de página: leve, caixa alta, entreletras largas (como nos prints) */
+.h-page { @apply text-[30px] font-light uppercase leading-tight tracking-[0.14em]; }
+
+/* números grandes (saldo, colocação, pontos) */
+.figure { @apply font-light tracking-tight; }
+.figure sup { font-size: 0.46em; vertical-align: baseline; position: relative; top: -0.52em; line-height: 0; }
+
+/* etiqueta de categoria em cobre */
+.kicker { @apply text-[10px] font-semibold uppercase tracking-[0.18em] text-brand; }
+
+/* chip de filtro */
+.chip { @apply rounded-full border border-line px-4 py-1.5 text-xs font-medium text-muted transition hover:border-ink hover:text-ink; }
+.chip-on { @apply border-ink bg-ink text-bg; }
+
 @layer base {
   th { text-align: left; }
 }
-
