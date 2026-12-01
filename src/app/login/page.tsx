@@ -4,11 +4,17 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { authClient } from "@/lib/auth-client";
 
+const INFO = {
+  primeiro: "Primeiro acesso: peça à equipe Galvão Amorim para liberar seu cadastro. Você receberá e-mail e senha para entrar e aceitar o regulamento.",
+  senha: "Esqueceu a senha? Fale com a equipe Galvão Amorim para redefinir.",
+} as const;
+
 export default function Login() {
   const router = useRouter();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
+  const [info, setInfo] = useState<keyof typeof INFO | null>(null);
   const [loading, setLoading] = useState(false);
 
   async function submit(e: React.FormEvent) {
@@ -25,27 +31,70 @@ export default function Login() {
     router.refresh();
   }
 
+  const field =
+    "w-full border border-[#d9d4ca] bg-white px-3.5 py-3 text-sm font-light text-[#141414] outline-none placeholder:text-[#9a948a] focus:border-[#946340]";
+
   return (
-    <main className="grid min-h-screen place-items-center px-4">
-      <form onSubmit={submit} className="card w-full max-w-sm p-6">
+    <main className="grid min-h-screen lg:grid-cols-2">
+      {/* Painel da marca */}
+      <section className="relative flex flex-col justify-between bg-[#111] px-8 py-10 text-white lg:px-10 lg:py-12">
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/logo.png" alt="Galvão Amorim Construtora" className="mx-auto mb-6 w-48 rounded-md" />
-        <h1 className="text-center text-lg font-extrabold uppercase tracking-tight">Portal do Corretor</h1>
-        <p className="mb-6 mt-1 text-center text-sm text-muted">Entre com seu e-mail e senha.</p>
+        <img src="/logo.png" alt="Galvão Amorim Construtora" className="w-28" />
 
-        <label className="mb-1 block text-xs font-semibold uppercase tracking-wider text-muted" htmlFor="email">E-mail</label>
-        <input id="email" type="email" required autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)}
-          className="mb-4 w-full rounded-lg border border-line bg-surface-2 px-3 py-2.5 text-sm outline-none focus:border-brand" />
+        <div className="my-14 lg:my-0">
+          <div className="text-[10px] font-semibold uppercase tracking-[0.22em] text-[#c49a74]">
+            Programa de relacionamento · Ciclo 2026/2027
+          </div>
+          <h1 className="mt-4 text-5xl font-light uppercase tracking-[0.16em] lg:text-6xl">Conexão GA</h1>
+          <p className="mt-6 max-w-[46ch] text-[15px] font-light leading-relaxed text-white/85">
+            Conhecimento, relacionamento e experiências para quem apresenta e negocia os empreendimentos Galvão
+            Amorim. Cada venda vira pontos para trocar na Wishlist GA.
+          </p>
+        </div>
 
-        <label className="mb-1 block text-xs font-semibold uppercase tracking-wider text-muted" htmlFor="password">Senha</label>
-        <input id="password" type="password" required autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)}
-          className="mb-4 w-full rounded-lg border border-line bg-surface-2 px-3 py-2.5 text-sm outline-none focus:border-brand" />
+        <nav className="hidden gap-8 text-[11px] font-medium uppercase tracking-[0.16em] text-white/70 lg:flex">
+          <span>Wishlist GA</span>
+          <span>Agenda de eventos</span>
+          <span>Books &amp; tabelas</span>
+        </nav>
+      </section>
 
-        {error && <p role="alert" className="mb-4 text-sm text-bad">{error}</p>}
+      {/* Formulário */}
+      <section className="grid place-items-center bg-[#f6f4ef] px-8 py-14 text-[#141414]">
+        <form onSubmit={submit} className="w-full max-w-[342px]">
+          <div className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[#6b655b]">
+            Área restrita ao corretor parceiro
+          </div>
+          <h2 className="mb-7 mt-2 text-[26px] font-medium tracking-tight">Entrar no portal</h2>
 
-        <button type="submit" disabled={loading} className="btn w-full justify-center disabled:opacity-60">{loading ? "Entrando…" : "Entrar"}</button>
-        <p className="mt-4 text-center text-xs text-muted">Esqueceu a senha? Fale com a equipe Galvão Amorim.</p>
-      </form>
+          <label htmlFor="email" className="mb-1.5 block text-xs font-medium">E-mail</label>
+          <input id="email" type="email" required autoComplete="email" placeholder="seu@email.com.br"
+            value={email} onChange={(e) => setEmail(e.target.value)} className={`${field} mb-5`} />
+
+          <label htmlFor="password" className="mb-1.5 block text-xs font-medium">Senha</label>
+          <input id="password" type="password" required autoComplete="current-password" placeholder="Sua senha"
+            value={password} onChange={(e) => setPassword(e.target.value)} className={`${field} mb-6`} />
+
+          {error && <p role="alert" className="mb-4 text-sm text-[#b3261e]">{error}</p>}
+
+          <button type="submit" disabled={loading}
+            className="w-full bg-[#111] py-3.5 text-[11px] font-semibold uppercase tracking-[0.16em] text-white transition hover:bg-black disabled:opacity-60">
+            {loading ? "Entrando…" : "Entrar"}
+          </button>
+
+          <div className="mt-6 flex justify-between text-xs text-[#6b655b]">
+            <button type="button" onClick={() => setInfo("primeiro")} className="underline">Primeiro acesso</button>
+            <button type="button" onClick={() => setInfo("senha")} className="underline">Esqueci minha senha</button>
+          </div>
+
+          {info && <p role="status" className="mt-4 text-xs font-light leading-relaxed text-[#141414]">{INFO[info]}</p>}
+
+          <p className="mt-8 text-[11px] font-light leading-relaxed text-[#6b655b]">
+            Participam corretores com CRECI ativo que já intermediaram ao menos uma venda Galvão Amorim a partir de
+            janeiro/2026. O cadastro é concluído com o aceite do regulamento.
+          </p>
+        </form>
+      </section>
     </main>
   );
 }
