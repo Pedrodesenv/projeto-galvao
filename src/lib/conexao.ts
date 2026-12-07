@@ -32,6 +32,8 @@ export type Notice = {
   ctaLabel?: string;
   ctaHref?: string;
   read: boolean;
+  /** Só aparece para Parceiro Haus. */
+  hausOnly?: boolean;
 };
 
 export const EVENT_KINDS = ["educacao", "networking", "lifestyle"] as const;
@@ -101,6 +103,17 @@ const NOTICES: Notice[] = [
     ctaLabel: "Ir para a agenda",
     ctaHref: "/portal/agenda",
     read: false,
+  },
+  {
+    id: "n-007",
+    kind: "evento",
+    date: "2027-04-12",
+    title: "Exclusivo Parceiros Haus: visita técnica às obras",
+    body: "Dia 03/06, às 8h30, no One Haus. Vagas limitadas e exclusivas para Parceiros Haus.",
+    ctaLabel: "Ir para a agenda",
+    ctaHref: "/portal/agenda",
+    read: false,
+    hausOnly: true,
   },
   {
     id: "n-004",
@@ -221,7 +234,7 @@ const DEVELOPMENTS: Development[] = [
     name: "Haus Artefacto",
     address: "Av. Gov. Argemiro de Figueiredo, 750",
     district: "Jardim Oceania, João Pessoa",
-    status: "lancamento",
+    status: "em_obras",
     priceSheet: "abril/2027",
     files: [
       { label: "Book digital", href: "#" },

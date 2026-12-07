@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useMemo, useState } from "react";
 import { EVENT_KINDS, EVENT_LABEL, dateParts, type EventKind, type PortalEvent } from "@/lib/conexao";
 
@@ -91,7 +92,7 @@ export function AgendaList({ events }: { events: PortalEvent[] }) {
                       </span>
                     )}
                   </div>
-                  <h2 className="mt-1.5 text-[15px] font-medium">{e.title}</h2>
+                  <h2 className="mt-1.5 text-[15px] font-medium"><Link href={`/portal/agenda/${e.id}`} className="hover:text-brand">{e.title}</Link></h2>
                   <p className="mt-1 text-[13px] font-light text-muted">{e.description}</p>
                   <div className="mt-2.5 flex flex-wrap gap-4 text-[11px] font-light text-muted">
                     <span>{e.time}</span>
@@ -99,6 +100,7 @@ export function AgendaList({ events }: { events: PortalEvent[] }) {
                     <span className={full ? "text-brand" : undefined}>
                       {full ? "Vagas esgotadas" : `${e.seatsLeft} de ${e.seatsTotal} vagas disponíveis`}
                     </span>
+                    <Link href={`/portal/agenda/${e.id}`} className="underline">Ver detalhes</Link>
                   </div>
                 </div>
 

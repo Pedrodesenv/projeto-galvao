@@ -5,12 +5,12 @@ import { DemoNote, Section } from "./admin-header";
 
 export function AgendaAdmin({ initial }: { initial: PortalEvent[] }) {
   const [items, setItems] = useState(initial);
-  const [f, setF] = useState({ kind: "educacao" as EventKind, date: "", title: "", time: "", place: "", seats: 30, invite: false });
+  const [f, setF] = useState({ kind: "educacao" as EventKind, date: "", title: "", time: "", place: "", seats: 30, invite: false, haus: false });
 
   const add = (e: React.FormEvent) => {
     e.preventDefault();
     setItems([...items, { id: `e-${Date.now()}`, kind: f.kind, date: f.date, title: f.title, description: "", time: f.time,
-      place: f.place, seatsTotal: f.seats, seatsLeft: f.seats, inviteOnly: f.invite }].sort((a, b) => a.date.localeCompare(b.date)));
+      place: f.place, seatsTotal: f.seats, seatsLeft: f.seats, inviteOnly: f.invite, hausOnly: f.haus }].sort((a, b) => a.date.localeCompare(b.date)));
     setF({ ...f, title: "", date: "", time: "", place: "" });
   };
 
@@ -28,6 +28,7 @@ export function AgendaAdmin({ initial }: { initial: PortalEvent[] }) {
         <div className="md:col-span-2"><label className="label">Local</label><input className="input" value={f.place} onChange={(e) => setF({ ...f, place: e.target.value })} /></div>
         <label className="flex items-center gap-2 text-sm md:col-span-3">
           <input type="checkbox" checked={f.invite} onChange={(e) => setF({ ...f, invite: e.target.checked })} /> Exclusivo, por convite
+          <input type="checkbox" className="ml-5" checked={f.haus} onChange={(e) => setF({ ...f, haus: e.target.checked })} /> Só para Parceiros Haus
         </label>
         <div className="md:text-right"><button className="btn">Criar evento</button></div>
       </form></Section>
@@ -39,7 +40,7 @@ export function AgendaAdmin({ initial }: { initial: PortalEvent[] }) {
             {items.map((e) => (
               <tr key={e.id}>
                 <td className="td text-muted">{formatDate(e.date)} · {e.time}</td>
-                <td className="td font-semibold">{e.title}{e.inviteOnly && <span className="ml-2 text-[10px] uppercase text-muted">convite</span>}</td>
+                <td className="td font-semibold">{e.title}{e.inviteOnly && <span className="ml-2 text-[10px] uppercase text-muted">convite</span>}{e.hausOnly && <span className="ml-2 text-[10px] uppercase text-muted">só Haus</span>}</td>
                 <td className="td">{EVENT_LABEL[e.kind]}</td>
                 <td className="td text-muted">{e.place}</td>
                 <td className="td text-right">{e.seatsTotal - e.seatsLeft} / {e.seatsTotal}</td>

@@ -1,24 +1,23 @@
 import { Stat } from "@/components/ui";
 import { AdminHeader } from "@/components/admin/admin-header";
-import { ComunicadosAdmin } from "@/components/admin/comunicados-admin";
-import { getNotices } from "@/lib/conexao";
+import { EmpreendimentosAdmin } from "@/components/admin/empreendimentos-admin";
+import { getDevelopments } from "@/lib/conexao";
 import { requireStaff } from "@/lib/session";
 
-export const metadata = { title: "Comunicados · Admin" };
+export const metadata = { title: "Empreendimentos · Admin" };
 
 export default async function Page() {
   await requireStaff();
-  const notices = await getNotices();
+  const devs = await getDevelopments();
   return (
     <>
-      <AdminHeader title="Comunicados" subtitle="Avisos, novidades e eventos que aparecem para os corretores no portal." />
-      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        <Stat label="Publicados" value={notices.length} />
-        <Stat label="Avisos" value={notices.filter((n) => n.kind === "aviso").length} />
-        <Stat label="Novidades" value={notices.filter((n) => n.kind === "novidade").length} />
-        <Stat label="Eventos" value={notices.filter((n) => n.kind === "evento").length} />
+      <AdminHeader title="Empreendimentos" subtitle="Books, tabelas, plantas e materiais de divulgação na versão vigente." />
+      <div className="grid grid-cols-2 gap-5 lg:grid-cols-4">
+        <Stat label="Empreendimentos" value={devs.length} />
+        <Stat label="Lançamentos" value={devs.filter((d) => d.status === "lancamento").length} />
+        <Stat label="Materiais" value={devs.reduce((n, d) => n + d.files.length, 0)} />
       </div>
-      <ComunicadosAdmin initial={notices} />
+      <EmpreendimentosAdmin initial={devs} />
     </>
   );
 }

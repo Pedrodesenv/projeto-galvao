@@ -7,18 +7,19 @@ function subscribe(cb: () => void) {
   obs.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
   return () => obs.disconnect();
 }
-const getTheme = () => (document.documentElement.dataset.theme === "light" ? "light" : "dark");
+/** Claro é o padrão: só é escuro com data-theme="dark". */
+const getTheme = () => (document.documentElement.dataset.theme === "dark" ? "dark" : "light");
 
 export function ThemeToggle({ className = "" }: { className?: string }) {
-  const theme = useSyncExternalStore(subscribe, getTheme, () => "dark");
+  const theme = useSyncExternalStore(subscribe, getTheme, () => "light");
   function toggle() {
-    const next = theme === "light" ? "dark" : "light";
+    const next = theme === "dark" ? "light" : "dark";
     document.documentElement.dataset.theme = next;
     try { localStorage.setItem("theme", next); } catch {}
   }
   return (
     <button type="button" onClick={toggle} className={className} aria-label="Alternar entre modo claro e escuro" suppressHydrationWarning>
-      {theme === "light" ? "☾ Modo escuro" : "☀ Modo claro"}
+      {theme === "dark" ? "☀ Modo claro" : "☾ Modo escuro"}
     </button>
   );
 }

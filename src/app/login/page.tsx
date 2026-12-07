@@ -32,17 +32,17 @@ export default function Login() {
   }
 
   const field =
-    "w-full border border-[#d9d4ca] bg-white px-3.5 py-3 text-sm font-light text-[#141414] outline-none placeholder:text-[#9a948a] focus:border-[#946340]";
+    "w-full border border-[#dfd1bb] bg-white px-3.5 py-3 text-sm font-light text-[#2b2118] outline-none placeholder:text-[#a8967f] focus:border-[#8f5a3a]";
 
   return (
     <main className="grid min-h-screen lg:grid-cols-2">
       {/* Painel da marca */}
-      <section className="relative flex flex-col justify-between bg-[#111] px-8 py-10 text-white lg:px-10 lg:py-12">
+      <section className="relative flex flex-col justify-between bg-[#1a1410] px-8 py-10 text-white lg:px-10 lg:py-12">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src="/logo.png" alt="Galvão Amorim Construtora" className="w-28" />
 
         <div className="my-14 lg:my-0">
-          <div className="text-[10px] font-semibold uppercase tracking-[0.22em] text-[#c49a74]">
+          <div className="text-[10px] font-semibold uppercase tracking-[0.22em] text-[#cf966a]">
             Programa de relacionamento · Ciclo 2026/2027
           </div>
           <h1 className="mt-4 text-5xl font-light uppercase tracking-[0.16em] lg:text-6xl">Conexão GA</h1>
@@ -60,9 +60,9 @@ export default function Login() {
       </section>
 
       {/* Formulário */}
-      <section className="grid place-items-center bg-[#f6f4ef] px-8 py-14 text-[#141414]">
+      <section className="grid place-items-center bg-[#f4ece0] px-8 py-14 text-[#2b2118]">
         <form onSubmit={submit} className="w-full max-w-[342px]">
-          <div className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[#6b655b]">
+          <div className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[#7a6a58]">
             Área restrita ao corretor parceiro
           </div>
           <h2 className="mb-7 mt-2 text-[26px] font-medium tracking-tight">Entrar no portal</h2>
@@ -78,18 +78,18 @@ export default function Login() {
           {error && <p role="alert" className="mb-4 text-sm text-[#b3261e]">{error}</p>}
 
           <button type="submit" disabled={loading}
-            className="w-full bg-[#111] py-3.5 text-[11px] font-semibold uppercase tracking-[0.16em] text-white transition hover:bg-black disabled:opacity-60">
+            className="w-full bg-[#1a1410] py-3.5 text-[11px] font-semibold uppercase tracking-[0.16em] text-white transition hover:bg-[#2b2118] disabled:opacity-60">
             {loading ? "Entrando…" : "Entrar"}
           </button>
 
-          <div className="mt-6 flex justify-between text-xs text-[#6b655b]">
+          <div className="mt-6 flex justify-between text-xs text-[#7a6a58]">
             <button type="button" onClick={() => setInfo("primeiro")} className="underline">Primeiro acesso</button>
             <button type="button" onClick={() => setInfo("senha")} className="underline">Esqueci minha senha</button>
           </div>
 
-          {info && <p role="status" className="mt-4 text-xs font-light leading-relaxed text-[#141414]">{INFO[info]}</p>}
+          {info && <p role="status" className="mt-4 text-xs font-light leading-relaxed text-[#2b2118]">{INFO[info]}</p>}
 
-          <p className="mt-8 text-[11px] font-light leading-relaxed text-[#6b655b]">
+          <p className="mt-8 text-[11px] font-light leading-relaxed text-[#7a6a58]">
             Participam corretores com CRECI ativo que já intermediaram ao menos uma venda Galvão Amorim a partir de
             janeiro/2026. O cadastro é concluído com o aceite do regulamento.
           </p>
