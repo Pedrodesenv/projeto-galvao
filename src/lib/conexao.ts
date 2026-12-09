@@ -57,10 +57,11 @@ export type PortalEvent = {
   seatsLeft: number;
   /** Encontro fechado, só para convidados. */
   inviteOnly?: boolean;
-  /** O corretor logado já confirmou presença. */
+    /** O corretor logado já confirmou presença. */
   enrolled?: boolean;
+  /** Só Parceiro Haus pode se inscrever. */
+  hausOnly?: boolean;
 };
-
 export type Development = {
   id: string;
   name: string;
@@ -202,6 +203,7 @@ const EVENTS: PortalEvent[] = [
     place: "One Haus · Altiplano",
     seatsTotal: 20,
     seatsLeft: 6,
+    hausOnly: true,
   },
   {
     id: "e-005",
@@ -213,6 +215,7 @@ const EVENTS: PortalEvent[] = [
     place: "Local a confirmar",
     seatsTotal: 24,
     seatsLeft: 0,
+    hausOnly: true,
   },
   {
     id: "e-006",
@@ -234,7 +237,7 @@ const DEVELOPMENTS: Development[] = [
     name: "Haus Artefacto",
     address: "Av. Gov. Argemiro de Figueiredo, 750",
     district: "Jardim Oceania, João Pessoa",
-    status: "em_obras",
+    status: "lancamento",
     priceSheet: "abril/2027",
     files: [
       { label: "Book digital", href: "#" },
@@ -248,7 +251,7 @@ const DEVELOPMENTS: Development[] = [
     name: "One Haus",
     address: "R. Clementina Lindoso",
     district: "Altiplano Cabo Branco, João Pessoa",
-    status: "lancamento",
+    status: "em_obras",
     priceSheet: "abril/2027",
     files: [
       { label: "Book digital", href: "#" },
@@ -262,7 +265,7 @@ const DEVELOPMENTS: Development[] = [
     name: "The Haus Formosa",
     address: "Av. José Américo de Almeida Filho",
     district: "Praia Formosa, Cabedelo",
-    status: "lancamento",
+    status: "em_obras",
     priceSheet: "abril/2027",
     files: [
       { label: "Book digital", href: "#" },
