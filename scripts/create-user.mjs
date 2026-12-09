@@ -1,4 +1,5 @@
 // Cria um usuário (login + perfil). Se o perfil for "corretor", cria também o cadastro em brokers.
+// Corretores nascem com senha provisória: no primeiro acesso, são obrigados a trocá-la.
 // Uso: node --env-file=.env.local scripts/create-user.mjs <email> "<Nome Completo>" <senha> <admin|comercial|corretor> [creci] [telefone]
 import { randomUUID } from "node:crypto";
 import pg from "pg";
@@ -18,17 +19,18 @@ try {
   await db.query("begin");
   const id = randomUUID();
   const mail = email.trim().toLowerCase();
+  const provisoria = role === "corretor";
   await db.query(`insert into "user"(id, name, email, "emailVerified") values ($1,$2,$3,true)`, [id, name, mail]);
   await db.query(
     `insert into "account"(id, "accountId", "providerId", "userId", password) values ($1,$2,'credential',$2,$3)`,
     [randomUUID(), id, await hashPassword(password)],
   );
-  await db.query(`insert into profiles(id, role, full_name) values ($1,$2,$3)`, [id, role, name]);
+  await db.query(`insert into profiles(id, role, full_name, must_change_password) values ($1,$2,$3,$4)`, [id, role, name, provisoria]);
   if (role === "corretor") {
     await db.query(`insert into brokers(profile_id, full_name, email, creci, phone) values ($1,$2,$3,$4,$5)`, [id, name, mail, creci ?? null, phone ?? null]);
   }
   await db.query("commit");
-  console.log(`Usuário criado: ${mail} (${role})`);
+  console.log(`Usuário criado: ${mail} (${role})${provisoria ? " · senha provisória: troca obrigatória no primeiro acesso" : ""}`);
 } catch (e) {
   await db.query("rollback");
   console.error("Erro:", e.code === "23505" ? "já existe um usuário com esse e-mail." : e.message);

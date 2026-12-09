@@ -1,5 +1,6 @@
 @import "tailwindcss";
-@custom-variant dark (&:not(:where([data-theme="light"], [data-theme="light"] *)));
+/* Tema claro é o padrão. O escuro vale só com data-theme="dark" no <html>. */
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
 
 @theme inline {
   --color-bg: var(--c-bg);
@@ -15,7 +16,6 @@
   --color-info: var(--c-info);
   --color-bad: var(--c-bad);
 
-  /* novos — Conexão GA */
   --color-side: var(--c-side);
   --color-side-ink: var(--c-side-ink);
   --color-side-muted: var(--c-side-muted);
@@ -26,73 +26,60 @@
   --font-sans: var(--font-outfit), system-ui, sans-serif;
 }
 
+/* ---------- claro (padrão): creme, branco e terroso, como o protótipo ---------- */
 :root {
-  color-scheme: dark;
-  --c-bg: #0b0b0a; --c-surface: #121211; --c-surface-2: #1a1917; --c-line: #272623;
-  --c-ink: #f5f3ef; --c-muted: #8d887f;
-  --c-brand: #c49a74; --c-brand-soft: #2a2119; --c-on-brand: #15100b;
-  --c-ok: #6fae7d; --c-info: #7fa8c4; --c-bad: #d08b84;
+  color-scheme: light;
+  --c-bg: #f6f3ee; --c-surface: #ffffff; --c-surface-2: #efe9e1; --c-line: #e6dfd5;
+  --c-ink: #1d1a16; --c-muted: #857b70;
+  --c-brand: #9a6a55; --c-brand-soft: #f1e6de; --c-on-brand: #ffffff;
+  --c-ok: #46704f; --c-info: #38617c; --c-bad: #a2493d;
 
-  /* sidebar: permanece escura nos dois temas */
-  --c-side: #0e0e0d; --c-side-ink: #ffffff;
-  --c-side-muted: rgba(255, 255, 255, 0.6);
-  --c-side-line: rgba(255, 255, 255, 0.08);
-  --c-side-hover: rgba(255, 255, 255, 0.06);
+  /* menu lateral: quase preto nos dois temas */
+  --c-side: #141312; --c-side-ink: #ffffff;
+  --c-side-muted: rgba(255, 250, 244, 0.68);
+  --c-side-line: rgba(255, 250, 244, 0.1);
+  --c-side-hover: rgba(255, 250, 244, 0.07);
 
-  /* fundo das imagens de prêmio */
-  --c-tile: #1c1a17;
-
-  --glow-1: rgba(196, 154, 116, 0.07); --glow-2: rgba(255, 255, 255, 0.025);
+  --c-tile: #efe9e1;
 }
 
-[data-theme="light"] {
-  color-scheme: light;
-  --c-bg: #f6f4ef; --c-surface: #ffffff; --c-surface-2: #efece5; --c-line: #e6e1d8;
-  --c-ink: #171615; --c-muted: #6e6a62;
-  --c-brand: #946340; --c-brand-soft: #f2e9e0; --c-on-brand: #ffffff;
-  --c-ok: #3f6b4a; --c-info: #2f6080; --c-bad: #a14b40;
+/* ---------- escuro: marrom-café ---------- */
+[data-theme="dark"] {
+  color-scheme: dark;
+  --c-bg: #14100c; --c-surface: #1b1612; --c-surface-2: #251e18; --c-line: #33291f;
+  --c-ink: #f3ebe0; --c-muted: #a39584;
+  --c-brand: #cf966a; --c-brand-soft: #2e2118; --c-on-brand: #1a120b;
+  --c-ok: #7fb08a; --c-info: #86aac2; --c-bad: #d4968c;
 
-  --c-side: #121211; --c-side-ink: #ffffff;
-  --c-side-muted: rgba(255, 255, 255, 0.6);
-  --c-side-line: rgba(255, 255, 255, 0.08);
-  --c-side-hover: rgba(255, 255, 255, 0.06);
+  --c-side: #0f0d0b; --c-side-ink: #ffffff;
+  --c-side-muted: rgba(255, 244, 230, 0.62);
+  --c-side-line: rgba(255, 244, 230, 0.09);
+  --c-side-hover: rgba(255, 244, 230, 0.07);
 
-  --c-tile: #eae4da;
-
-  --glow-1: rgba(148, 99, 64, 0.05); --glow-2: rgba(0, 0, 0, 0.02);
+  --c-tile: #261f18;
 }
 
 body {
-  background:
-    radial-gradient(1200px 600px at 85% -10%, var(--glow-1), transparent 60%),
-    radial-gradient(900px 500px at -10% 40%, var(--glow-2), transparent 60%),
-    var(--color-bg);
+  background: var(--color-bg);
   color: var(--color-ink);
   font-family: var(--font-sans);
 }
 
-.card { @apply rounded-2xl border border-line bg-surface/80 backdrop-blur; }
-.th { @apply px-4 py-3 text-[11px] font-semibold uppercase tracking-wider text-muted; }
+/* cartões retos, fundo branco e borda fina, como no protótipo */
+.card { @apply border border-line bg-surface; }
+.th { @apply px-4 py-3 text-[10px] font-semibold uppercase tracking-[0.18em] text-muted; }
 .td { @apply px-4 py-3 text-sm; }
-.btn { @apply inline-flex items-center gap-2 rounded-lg bg-brand px-3.5 py-2 text-sm font-semibold text-on-brand transition hover:brightness-110; }
-.label { @apply mb-1.5 block text-[11px] font-semibold uppercase tracking-wider text-muted; }
-.input { @apply w-full rounded-lg border border-line bg-surface-2 px-3 py-2 text-sm text-ink outline-none transition placeholder:text-muted/60 focus:border-brand; }
-.btn-ghost { @apply inline-flex items-center gap-2 rounded-lg border border-line px-3.5 py-2 text-sm font-medium text-ink transition hover:bg-surface-2; }
+.btn { @apply inline-flex items-center justify-center gap-2 bg-ink px-5 py-3 text-[11px] font-semibold uppercase tracking-[0.14em] text-bg transition hover:opacity-90 disabled:opacity-50; }
+.btn-ghost { @apply inline-flex items-center justify-center gap-2 border border-ink px-5 py-3 text-[11px] font-semibold uppercase tracking-[0.14em] text-ink transition hover:bg-surface-2; }
+.label { @apply mb-1.5 block text-[10px] font-semibold uppercase tracking-[0.18em] text-muted; }
+.input { @apply w-full border border-line bg-surface px-3 py-2.5 text-sm text-ink outline-none transition placeholder:text-muted/60 focus:border-ink; }
 
-/* ---- novos utilitários do Conexão GA ---- */
-
-/* título de página: leve, caixa alta, entreletras largas (como nos prints) */
+/* ---- utilitários do Conexão GA ---- */
 .h-page { @apply text-[30px] font-light uppercase leading-tight tracking-[0.14em]; }
-
-/* números grandes (saldo, colocação, pontos) */
 .figure { @apply font-light tracking-tight; }
 .figure sup { font-size: 0.46em; vertical-align: baseline; position: relative; top: -0.52em; line-height: 0; }
-
-/* etiqueta de categoria em cobre */
-.kicker { @apply text-[10px] font-semibold uppercase tracking-[0.18em] text-brand; }
-
-/* chip de filtro */
-.chip { @apply rounded-full border border-line px-4 py-1.5 text-xs font-medium text-muted transition hover:border-ink hover:text-ink; }
+.kicker { @apply text-[10px] font-medium uppercase tracking-[0.2em] text-muted; }
+.chip { @apply rounded-full border border-line bg-surface px-4 py-1.5 text-xs font-medium text-ink transition hover:border-ink; }
 .chip-on { @apply border-ink bg-ink text-bg; }
 
 @layer base {

@@ -13,7 +13,7 @@ export default async function Page() {
   return (
     <>
       <AdminHeader title="Agenda & treinamentos" subtitle="Crie encontros, defina vagas e acompanhe as inscrições dos corretores." />
-      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-5 lg:grid-cols-4">
         <Stat label="Próximos eventos" value={events.length} />
         <Stat label="Inscrições" value={taken} />
         <Stat label="Vagas totais" value={events.reduce((n, e) => n + e.seatsTotal, 0)} />

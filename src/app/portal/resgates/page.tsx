@@ -1,8 +1,18 @@
+import { TierLocked } from "@/components/tier-locked";
 import { ME, STAGES, formatDate, getRedemptions, nf } from "@/lib/conexao";
+import { getTier } from "@/lib/tier";
 
 export const metadata = { title: "Meus resgates · Conexão GA" };
 
 export default async function ResgatesPage() {
+  if ((await getTier()) === "ga") {
+    return (
+      <TierLocked
+        title="Resgates exclusivos para Parceiros Haus"
+        body="Você já pode navegar pelo catálogo e montar sua wishlist. Depois da sua primeira venda Galvão Amorim, os itens passam a ser resgatáveis com os seus pontos."
+      />
+    );
+  }
   const list = await getRedemptions();
   return (
     <>

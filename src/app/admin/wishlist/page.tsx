@@ -12,7 +12,7 @@ export default async function Page() {
   return (
     <>
       <AdminHeader title="Wishlist GA" subtitle="Itens do catálogo de premiações e a pontuação de cada um." />
-      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-5 lg:grid-cols-4">
         <Stat label="Itens no catálogo" value={items.length} />
         <Stat label="Marcas" value={new Set(items.map((i) => i.brand)).size} />
         <Stat label="Menor pontuação" value={Math.min(...items.map((i) => i.points)).toLocaleString("pt-BR")} />

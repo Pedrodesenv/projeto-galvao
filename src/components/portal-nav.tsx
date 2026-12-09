@@ -5,6 +5,8 @@ import { usePathname } from "next/navigation";
 import { useState } from "react";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { SignOut } from "@/components/sign-out";
+import { TierSwitch } from "@/components/tier-switch";
+import { COMMUNITY_URL, TIER_LABEL, type Tier } from "@/lib/tier-shared";
 
 type Item = { href: string; label: string; icon: keyof typeof ICONS; badge?: boolean };
 
@@ -59,11 +61,11 @@ function Icon({ name }: { name: keyof typeof ICONS }) {
 
 export function PortalNav({
   name,
-  levelName,
+  tier,
   unread = 0,
 }: {
   name: string;
-  levelName: string;
+  tier: Tier;
   /** Comunicados não lidos. Enquanto a tabela não existe, o layout pode passar 0. */
   unread?: number;
 }) {
@@ -77,9 +79,9 @@ export function PortalNav({
       key={i.href}
       href={i.href}
       onClick={onClick}
-      className={`flex items-center gap-3 border-l-2 px-3 py-2.5 text-sm transition ${
+      className={`flex items-center gap-3 border-l-2 px-3 py-3 text-[13px] transition ${
         isActive(i.href)
-          ? "border-brand bg-side-hover font-medium text-side-ink"
+          ? "border-side-ink bg-side-hover font-semibold text-side-ink"
           : "border-transparent font-light text-side-muted hover:bg-side-hover hover:text-side-ink"
       }`}
     >
@@ -95,23 +97,34 @@ export function PortalNav({
 
   const identity = (onClick?: () => void) => (
     <div className="border-t border-side-line px-4 pb-5 pt-4">
-      <div className="flex items-center gap-3">
-        <div className="grid size-8 shrink-0 place-items-center rounded-full border border-side-line text-[11px] text-side-ink">
+      <TierSwitch tier={tier} />
+
+      <a
+        href={COMMUNITY_URL}
+        target="_blank"
+        rel="noreferrer"
+        className="mt-3 flex items-center gap-2.5 rounded-lg border border-side-line px-3 py-2.5 text-xs font-medium text-side-muted transition hover:bg-side-hover hover:text-side-ink"
+      >
+        <svg viewBox="0 0 24 24" className="size-4 shrink-0" fill="none" stroke="currentColor" strokeWidth={1.3} strokeLinecap="round" strokeLinejoin="round">
+          <path d="M4 20l1.2-3.6A8 8 0 1 1 8.6 19z" />
+        </svg>
+        Comunidade no WhatsApp
+      </a>
+
+      <Link
+        href="/portal/conta"
+        onClick={onClick}
+        className="mt-4 flex items-center gap-3 rounded-lg transition hover:bg-side-hover"
+      >
+        <div className="grid size-9 shrink-0 place-items-center rounded-full border border-side-line text-[11px] text-side-ink">
           {initials}
         </div>
         <div className="min-w-0">
           <div className="truncate text-[13px] text-side-ink">{name}</div>
-          <div className="text-[11px] font-light text-side-muted">Corretor · {levelName}</div>
+          <div className="text-[11px] font-light text-side-muted">{TIER_LABEL[tier]}</div>
         </div>
-      </div>
-      <Link
-        href="/portal/conta"
-        onClick={onClick}
-        className="mt-3 block w-full rounded-lg border border-side-line py-1.5 text-center text-xs font-medium text-side-muted transition hover:bg-side-hover hover:text-side-ink"
-      >
-        Minha conta
       </Link>
-      <ThemeToggle className="mt-2 w-full rounded-lg border border-side-line py-1.5 text-xs font-medium text-side-muted transition hover:bg-side-hover hover:text-side-ink" />
+      <ThemeToggle className="mt-3 w-full rounded-lg border border-side-line py-1.5 text-xs font-medium text-side-muted transition hover:bg-side-hover hover:text-side-ink" />
       <SignOut className="mt-2 w-full rounded-lg border border-side-line py-1.5 text-xs font-medium text-side-muted transition hover:bg-side-hover hover:text-side-ink" />
     </div>
   );
@@ -128,12 +141,9 @@ export function PortalNav({
           Conexão GA
         </div>
 
-        <nav className="flex-1 px-2 pt-3">
+        <nav className="flex-1 space-y-0.5 px-2 pt-5">
           {GROUPS.map((g) => (
-            <div key={g.title} className="mb-1">
-              <div className="px-3 pb-1.5 pt-4 text-[10px] font-semibold uppercase tracking-[0.2em] text-side-muted/70">
-                {g.title}
-              </div>
+            <div key={g.title} className="space-y-0.5">
               {g.items.map((i) => link(i))}
             </div>
           ))}
@@ -185,12 +195,9 @@ export function PortalNav({
             <div className="mx-5 border-t border-side-line pt-4 text-[10px] font-semibold uppercase tracking-[0.28em] text-brand">
               Conexão GA
             </div>
-            <nav className="flex-1 px-2 pt-3">
+            <nav className="flex-1 space-y-0.5 px-2 pt-5">
               {GROUPS.map((g) => (
-                <div key={g.title} className="mb-1">
-                  <div className="px-3 pb-1.5 pt-4 text-[10px] font-semibold uppercase tracking-[0.2em] text-side-muted/70">
-                    {g.title}
-                  </div>
+                <div key={g.title} className="space-y-0.5">
                   {g.items.map((i) => link(i, () => setOpen(false)))}
                 </div>
               ))}

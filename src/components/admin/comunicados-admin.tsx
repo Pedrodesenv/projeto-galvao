@@ -5,13 +5,13 @@ import { DemoNote, Section } from "./admin-header";
 
 export function ComunicadosAdmin({ initial }: { initial: Notice[] }) {
   const [items, setItems] = useState(initial.map((n) => ({ ...n, published: true })));
-  const [f, setF] = useState({ kind: "aviso" as NoticeKind, title: "", body: "", ctaLabel: "", ctaHref: "" });
+  const [f, setF] = useState({ kind: "aviso" as NoticeKind, title: "", body: "", ctaLabel: "", ctaHref: "", haus: false });
 
   const add = (e: React.FormEvent) => {
     e.preventDefault();
     setItems([{ id: `n-${Date.now()}`, kind: f.kind, date: new Date().toISOString().slice(0, 10), title: f.title, body: f.body,
-      ctaLabel: f.ctaLabel || undefined, ctaHref: f.ctaHref || undefined, read: false, published: true }, ...items]);
-    setF({ kind: "aviso", title: "", body: "", ctaLabel: "", ctaHref: "" });
+      ctaLabel: f.ctaLabel || undefined, ctaHref: f.ctaHref || undefined, read: false, hausOnly: f.haus, published: true }, ...items]);
+    setF({ kind: "aviso", title: "", body: "", ctaLabel: "", ctaHref: "", haus: false });
   };
 
   return (
@@ -40,6 +40,9 @@ export function ComunicadosAdmin({ initial }: { initial: Notice[] }) {
           <label className="label">Link do botão</label>
           <input className="input" value={f.ctaHref} onChange={(e) => setF({ ...f, ctaHref: e.target.value })} />
         </div>
+        <label className="flex items-center gap-2 text-sm md:col-span-2">
+          <input type="checkbox" checked={f.haus} onChange={(e) => setF({ ...f, haus: e.target.checked })} /> Só para Parceiros Haus
+        </label>
         <div className="md:col-span-2"><button className="btn">Publicar comunicado</button></div>
       </form></Section>
 
@@ -51,7 +54,7 @@ export function ComunicadosAdmin({ initial }: { initial: Notice[] }) {
               <tr key={n.id}>
                 <td className="td text-muted">{formatDate(n.date)}</td>
                 <td className="td">{NOTICE_LABEL[n.kind]}</td>
-                <td className="td font-semibold">{n.title}</td>
+                <td className="td font-semibold">{n.title}{n.hausOnly && <span className="ml-2 text-[10px] uppercase text-muted">só Haus</span>}</td>
                 <td className="td">{n.published ? "Publicado" : "Rascunho"}</td>
                 <td className="td space-x-3 text-right text-xs">
                   <button className="underline" onClick={() => setItems(items.map((x) => x.id === n.id ? { ...x, published: !x.published } : x))}>

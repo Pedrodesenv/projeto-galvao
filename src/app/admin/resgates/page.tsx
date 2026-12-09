@@ -12,7 +12,7 @@ export default async function Page() {
   return (
     <>
       <AdminHeader title="Resgates" subtitle="Acompanhe cada pedido: solicitado, aprovado, em compra e entregue." />
-      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-5 lg:grid-cols-4">
         <Stat label="Pedidos" value={list.length + 1} />
         <Stat label="Em andamento" value={list.filter((r) => r.stage < 4).length + 1} />
         <Stat label="Entregues" value={list.filter((r) => r.stage === 4).length} />

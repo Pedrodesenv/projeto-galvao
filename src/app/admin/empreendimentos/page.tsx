@@ -12,7 +12,7 @@ export default async function Page() {
   return (
     <>
       <AdminHeader title="Empreendimentos" subtitle="Books, tabelas, plantas e materiais de divulgação na versão vigente." />
-      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-5 lg:grid-cols-4">
         <Stat label="Empreendimentos" value={devs.length} />
         <Stat label="Lançamentos" value={devs.filter((d) => d.status === "lancamento").length} />
         <Stat label="Materiais" value={devs.reduce((n, d) => n + d.files.length, 0)} />
