@@ -57,7 +57,7 @@ export type PortalEvent = {
   seatsLeft: number;
   /** Encontro fechado, só para convidados. */
   inviteOnly?: boolean;
-    /** O corretor logado já confirmou presença. */
+  /** O corretor logado já confirmou presença. */
   enrolled?: boolean;
   /** Só Parceiro Haus pode se inscrever. */
   hausOnly?: boolean;
@@ -376,42 +376,50 @@ export const CAT_LABEL: Record<CatCategory, string> = {
   relogios: "Relógios", bolsas: "Bolsas", acessorios: "Acessórios & calçados", tecnologia: "Tecnologia",
   viagem: "Viagem", casa: "Casa & mesa", beleza: "Beleza", escrita: "Escrita",
 };
-export type CatalogItem = { id: string; brand: string; name: string; points: number; category: CatCategory; limited?: boolean };
+export type CatalogItem = {
+  id: string; brand: string; name: string; points: number; category: CatCategory; limited?: boolean;
+  /** Página do item no site oficial da marca. */
+  url?: string;
+};
 
-const c = (id: string, brand: string, name: string, points: number, category: CatCategory, limited = false): CatalogItem =>
-  ({ id, brand, name, points, category, limited });
+/** Foto do item: salve em public/wishlist/<id>.jpg. Enquanto não existir, o cartão mostra um ícone. */
+export const catalogImage = (id: string) => `/wishlist/${id}.jpg`;
 
+const c = (id: string, brand: string, name: string, points: number, category: CatCategory, limited = false, url?: string): CatalogItem =>
+  ({ id, brand, name, points, category, limited, url });
+
+/** Catálogo oficial da Wishlist GA (planilha da Galvão Amorim, 30 itens). Pontos = valor estimado do prêmio. */
 const CATALOG: CatalogItem[] = [
-  c("tb-parfum", "Tania Bulhões", "Eau de Parfum Chá Branco 80 ml", 550, "beleza"),
-  c("tb-pratos", "Tania Bulhões", "Set de pratos de sobremesa Borboleta", 680, "casa"),
-  c("tb-kit", "Tania Bulhões", "Kit hidratante e sabonete Chá Branco", 730, "beleza"),
-  c("tb-difusor", "Tania Bulhões", "Difusor de ambiente Chá Branco 290 ml", 1150, "casa"),
-  c("mb-esfero", "Montblanc", "Caneta esferográfica Meisterstück Classique", 3825, "escrita"),
-  c("rw-lite", "Rimowa", "Mala de bordo Essential Lite Cabin U", 4850, "viagem"),
-  c("hm-oran", "Hermès", "Sandália feminina Oran em couro Box", 6200, "acessorios"),
-  c("rw-essential", "Rimowa", "Mala de bordo Essential Cabin", 6300, "viagem"),
-  c("tb-oasis", "Tania Bulhões", "Aparelho de jantar Oásis", 6360, "casa"),
-  c("hm-kelly18", "Hermès", "Cinto feminino Kelly 18", 6800, "acessorios"),
-  c("hm-rev24", "Hermès", "Cinto feminino reversível 24 mm", 7075, "acessorios"),
-  c("mb-tinteiro", "Montblanc", "Caneta tinteiro Meisterstück LeGrand", 7400, "escrita"),
-  c("hm-rev32", "Hermès", "Cinto masculino reversível 32 mm", 7700, "acessorios"),
-  c("hm-rev38", "Hermès", "Cinto masculino reversível 38 mm", 8900, "acessorios"),
-  c("hotel-fds", "Hotel parceiro", "Fim de semana para dois", 9800, "viagem", true),
-  c("rw-original", "Rimowa", "Mala de bordo Original Cabin", 9850, "viagem"),
-  c("rimowa-classic", "Rimowa", "Mala de bordo Classic Cabin", 10500, "viagem"),
-  c("macbook-air", "Apple", 'MacBook Air 13"', 12499, "tecnologia"),
-  c("sl-loulou-mini", "Saint Laurent", "Bolsa Loulou Mini", 14000, "bolsas"),
-  c("ip18-promax", "Apple", "iPhone 18 Pro Max 512 GB", 14499, "tecnologia"),
-  c("hm-oran-esp", "Hermès", "Sandália feminina Oran em couro especial", 15000, "acessorios"),
-  c("sl-kate", "Saint Laurent", "Bolsa Kate pequena", 15990, "bolsas"),
-  c("sl-loulou", "Saint Laurent", "Bolsa Loulou pequena", 16900, "bolsas"),
-  c("ip-duo", "Apple", "iPhone Duo 512 GB", 23499, "tecnologia"),
-  c("mbp14", "Apple", 'MacBook Pro 14"', 23699, "tecnologia"),
-  c("aerea-exec", "Companhia aérea parceira", "Passagem executiva internacional", 40000, "viagem", true),
-  c("rx-28", "Rolex", "Oyster Perpetual 28 mm", 52100, "relogios"),
-  c("rx-31", "Rolex", "Oyster Perpetual 31 mm", 53100, "relogios"),
-  c("rx-36", "Rolex", "Oyster Perpetual 36 mm", 56800, "relogios"),
-  c("rx-41", "Rolex", "Oyster Perpetual 41 mm", 59600, "relogios"),
+  c("tb-parfum", "Tania Bulhões", "Chá Branco Eau de Parfum 80ml com Notas Cítricas e Frasco Autoral", 550, "beleza", false, "https://www.taniabulhoes.com.br/cha-branco-eau-de-parfum-80ml/p"),
+  c("tb-pratos", "Tania Bulhões", "Set Pratos de Sobremesa Borboleta em Porcelana Pintada à Mão (3 peças)", 680, "casa", false, "https://www.taniabulhoes.com.br/casa/mesa/pratos/sets-de-pratos"),
+  c("tb-kit", "Tania Bulhões", "Kit Hidratante & Sabonete Perfumado Chá Branco 150g com Caixa Especial", 730, "beleza", false, "https://www.taniabulhoes.com.br/perfumes/kits-presenteaveis"),
+  c("tb-difusor", "Tania Bulhões", "Difusor de Ambiente Porcelana Chá Branco (290ml)", 1150, "casa", false, "https://www.taniabulhoes.com.br/"),
+  c("mb-esfero", "Montblanc", "Caneta Esferográfica Meisterstück Classique Revestida a Ouro", 3825, "escrita", false, "https://www.montblanc.com.br/caneta-esferografica-meisterstuck-classique-revestida-a-ouro-132453/p"),
+  c("rw-lite", "Rimowa", "Mala de Bordo Essential Lite Cabin U (Verde Jade / Preta)", 4850, "viagem", false, "https://www.rimowa.com/br/pt/luggage/colour/green/cabin-u/82350181.html"),
+  c("hm-oran", "Hermès", "Sandália Feminina Oran Couro Bezerro Box (Gold / Noir / Blanc)", 6200, "acessorios", false, "https://www.hermes.com/br/pt/product/sandalia-oran-H021056Zv01/"),
+  c("rw-essential", "Rimowa", "Mala de Bordo Essential Cabin Policarbonato Alta Resistência", 6300, "viagem", false, "https://www.rimowa.com/br/pt/cabin-size/"),
+  c("tb-oasis", "Tania Bulhões", "Aparelho de Jantar Oásis em Porcelana 18 Peças", 6360, "casa", false, "https://www.taniabulhoes.com.br/"),
+  c("hm-kelly18", "Hermès", "Cinto Feminino Kelly 18 em Couro Epsom Fivela Ouro/Paládio", 6800, "acessorios", false, "https://www.hermes.com/br/pt/product/cinto-kelly-18-H069853CC01/"),
+  c("hm-rev24", "Hermès", "Cinto Feminino Reversível Couro 24 mm com Fivela Parade", 7075, "acessorios", false, "https://www.hermes.com/br/pt/category/feminino/cintos/"),
+  c("mb-tinteiro", "Montblanc", "Caneta Tinteiro Meisterstück LeGrand Revestida a Platina", 7400, "escrita", false, "https://www.montblanc.com.br/caneta-tinteiro-meisterstuck-legrand-revestida-a-platina-mstfplglat/p"),
+  c("hm-rev32", "Hermès", "Cinto Masculino Reversível Couro 32 mm com Fivela H Guillochée", 7700, "acessorios", false, "https://www.hermes.com/br/pt/category/masculino/cintos/"),
+  c("hm-rev38", "Hermès", "Cinto Masculino Reversível Couro 38 mm com Fivela H Jumping", 8900, "acessorios", false, "https://www.hermes.com/br/pt/category/masculino/cintos/"),
+  c("hotel-fds", "Rosewood São Paulo", "02 Diárias Fim de Semana Casal/Acompanhante em Suíte com Café da Manhã", 9800, "viagem", true, "https://www.rosewoodhotels.com/pt/sao-paulo"),
+  c("rw-original", "Rimowa", "Mala de Bordo Original Cabin em Alumínio Anodizado Icônico", 9850, "viagem", false, "https://www.rimowa.com/br/pt/toda-malas/"),
+  c("rimowa-classic", "Rimowa", "Mala de Bordo Classic Cabin em Alumínio e Alças de Couro Feitas à Mão", 10500, "viagem", false, "https://www.rimowa.com/br/pt/prata/"),
+  c("macbook-air", "Apple", "MacBook Air 13 pol. Chip Apple Silicon (16GB RAM, 512GB SSD)", 12499, "tecnologia", false, "https://www.apple.com/br/shop/buy-mac/macbook-air"),
+  c("sl-loulou-mini", "Saint Laurent", "Bolsa YSL Loulou Mini em Couro de Cordeiro Matelassê", 14000, "bolsas", false, "https://www.ysl.com/pt-br/pr/loulou-mini-em-couro-de-cordeiro-860628AAEAX2357.html"),
+  c("ip18-promax", "Apple", "iPhone 18 Pro Max 512GB Titânio com Tela 6,9 pol. e Apple Intelligence", 14499, "tecnologia", false, "https://www.apple.com/br/shop/buy-iphone/iphone-18-pro"),
+  c("hm-oran-esp", "Hermès", "Sandália Feminina Oran em Couro Texturizado / Nobre Especial", 15000, "acessorios", false, "https://www.hermes.com/br/pt/product/sandalia-oran-H091083ZvRC/"),
+  c("sl-kate", "Saint Laurent", "Bolsa YSL Kate Pequena em Couro Grain de Poudre com Monograma Dourado", 15990, "bolsas", false, "https://www.ysl.com/pt-br/pr/nova-bolsa-pequena-kate-em-couro-grain-de-poudre-851504AAGBE1000.html"),
+  c("sl-loulou", "Saint Laurent", "Bolsa YSL Loulou Pequena em Couro de Cordeiro Matelassê", 16900, "bolsas", false, "https://www.ysl.com/pt-br/pr/loulou-pequena-em-couro-de-cordeiro-matelasse-871618AAE4Y1000.html"),
+  c("ip-duo", "Apple", "iPhone Duo 512GB Dobrável (Tela 7,6 pol. Dobrável Super Retina XDR)", 23499, "tecnologia", false, "https://www.apple.com/br/shop/buy-iphone/iphone-duo"),
+  c("mbp14", "Apple", "MacBook Pro 14 pol. Chip Apple Silicon Pro Tela Liquid Retina XDR", 23699, "tecnologia", false, "https://www.apple.com/br/shop/buy-mac/macbook-pro"),
+  c("aerea-exec", "Companhia aérea parceira", "Passagem Aérea Executiva Internacional EUA/Europa (Ida e Volta - Limite R$ 40 mil)", 40000, "viagem", true, "https://www.latamairlines.com/br/pt"),
+  c("rx-28", "Rolex", "Relógio Rolex Oyster Perpetual 28 mm Feminino em Aço Oystersteel", 52100, "relogios", false, "https://www.rolex.com/pt-br/watches/oyster-perpetual/all-models"),
+  c("rx-31", "Rolex", "Relógio Rolex Oyster Perpetual 31 mm Feminino em Aço Oystersteel", 53100, "relogios", false, "https://www.rolex.com/pt-br/watches/oyster-perpetual/all-models"),
+  c("rx-36", "Rolex", "Relógio Rolex Oyster Perpetual 36 mm Masculino/Unissex em Aço Oystersteel", 56800, "relogios", false, "https://www.rolex.com/pt-br/watches/oyster-perpetual/all-models"),
+  c("rx-41", "Rolex", "Relógio Rolex Oyster Perpetual 41 mm Masculino em Aço Oystersteel", 59600, "relogios", false, "https://www.rolex.com/pt-br/watches/oyster-perpetual/all-models"),
 ];
 
 export type StatementStatus = "pendente" | "creditado" | "debitado";
