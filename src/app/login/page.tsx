@@ -1,11 +1,11 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { authClient } from "@/lib/auth-client";
 
 const INFO = {
-  primeiro: "Primeiro acesso: peça à equipe Galvão Amorim para liberar seu cadastro. Você receberá e-mail e senha para entrar e aceitar o regulamento.",
   senha: "Esqueceu a senha? Fale com a equipe Galvão Amorim para redefinir.",
 } as const;
 
@@ -83,7 +83,7 @@ export default function Login() {
           </button>
 
           <div className="mt-6 flex justify-between text-xs text-[#7a6a58]">
-            <button type="button" onClick={() => setInfo("primeiro")} className="underline">Primeiro acesso</button>
+            <Link href="/primeiro-acesso" className="underline">Primeiro acesso</Link>
             <button type="button" onClick={() => setInfo("senha")} className="underline">Esqueci minha senha</button>
           </div>
 

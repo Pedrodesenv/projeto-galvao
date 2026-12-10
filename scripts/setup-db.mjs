@@ -51,7 +51,8 @@ try {
 await db.query(readFileSync(join(root, "db", "005_senha_provisoria.sql"), "utf8"));
     console.log("✓ 005_senha_provisoria.sql aplicado");
 
-
+await db.query(readFileSync(join(root, "db", "006_cadastros.sql"), "utf8"));
+    console.log("✓ 006_cadastros.sql aplicado");
 
   const { rows } = await db.query(`select (select count(*) from levels) as niveis, (select count(*) from "user") as usuarios`);
   console.log(`Banco pronto. Níveis: ${rows[0].niveis}, usuários: ${rows[0].usuarios}.`);
