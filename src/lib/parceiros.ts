@@ -1,8 +1,9 @@
- /**
- * Cadastro de corretores parceiros (DEMONSTRAÇÃO).
- * Na integração, vira a tabela de corretores no banco, com a coluna `tier` (ga | haus)
- * e o vínculo com o credor do Sienge para conferir as vendas.
+/**
+ * Corretores parceiros, lidos do banco (tabela brokers + perfil de acesso).
+ * A categoria (ga | haus) fica em brokers.tier e é alterada pelo admin em /admin/parceiros.
  */
+import "server-only";
+import { pool } from "@/lib/db";
 import type { Tier } from "@/lib/tier-shared";
 
 export type Partner = {
@@ -12,35 +13,45 @@ export type Partner = {
   creci: string;
   email: string;
   phone: string;
-  birthday: string; // yyyy-mm-dd
+  /** yyyy-mm-dd. Ainda não é coletado no cadastro: fica vazio. */
+  birthday: string;
+  agency: string;
   tier: Tier;
-  /** Vendas encontradas no Sienge no ciclo (ajuda o admin a decidir a promoção). */
-  salesInSienge: number;
-  /** Ainda usa a senha provisória enviada pela Galvão. */
+  /** Data da última troca de categoria (ISO) ou vazio. */
+  tierChangedAt: string;
+  /** Veio do formulário de Primeiro acesso. */
+  selfSignup: boolean;
+  /** Ainda usa a senha provisória. */
   mustChangePassword: boolean;
   active: boolean;
+  createdAt: string;
 };
 
-const p = (id: string, name: string, tier: Tier, sales: number, birthday: string, must = false): Partner => ({
-  id, name, tier, salesInSienge: sales, birthday, mustChangePassword: must, active: true,
-  cpf: "***.***.***-**", creci: `${10000 + Number(id.slice(1)) * 37}-PB`,
-  email: `${name.split(" ")[0].toLowerCase()}@exemplo.com.br`, phone: "(83) 9****-****",
-});
-
-const PARTNERS: Partner[] = [
-  p("p1", "Ana Beatriz Coutinho", "haus", 6, "1988-03-14"),
-  p("p2", "Rafael Medeiros", "haus", 5, "1985-07-02"),
-  p("p3", "Juliana Falcão", "haus", 4, "1991-12-20"),
-  p("p4", "Thiago Brandão", "haus", 3, "1990-01-09"),
-  p("p5", "Camila Nóbrega", "haus", 3, "1993-05-27"),
-  p("p6", "Eduardo Vilar", "haus", 2, "1982-10-11"),
-  p("p7", "Bruno Lino", "haus", 2, "1989-12-09"),
-  p("p8", "Felipe Araújo", "ga", 1, "1994-08-18"),
-  p("p9", "Marina Cavalcanti", "ga", 0, "1996-02-03", true),
-  p("p10", "Pedro Ramalho", "ga", 0, "1987-12-15", true),
-  p("p11", "Larissa Quirino", "ga", 0, "1998-06-30"),
-];
-
-export async function getPartners() {
-  return PARTNERS;
+export async function getPartners(): Promise<Partner[]> {
+  const { rows } = await pool.query(`
+    select b.id, b.full_name, coalesce(b.cpf, '') as cpf, coalesce(b.creci, '') as creci,
+           coalesce(b.email, '') as email, coalesce(b.phone, '') as phone, coalesce(b.agency, '') as agency,
+           b.tier, b.tier_changed_at, b.created_at,
+           coalesce(p.active, b.active, true) as active,
+           coalesce(p.must_change_password, false) as must_change,
+           exists (select 1 from broker_signups s where lower(s.email) = lower(b.email)) as self_signup
+      from brokers b
+      left join profiles p on p.id = b.profile_id
+     order by b.full_name`);
+  return rows.map((r) => ({
+    id: String(r.id),
+    name: r.full_name ?? "",
+    cpf: r.cpf,
+    creci: r.creci,
+    email: r.email,
+    phone: r.phone,
+    birthday: "",
+    agency: r.agency,
+    tier: r.tier === "haus" ? "haus" : "ga",
+    tierChangedAt: r.tier_changed_at ? new Date(r.tier_changed_at).toISOString() : "",
+    selfSignup: r.self_signup === true,
+    mustChangePassword: r.must_change === true,
+    active: r.active === true,
+    createdAt: r.created_at ? new Date(r.created_at).toISOString() : "",
+  }));
 }

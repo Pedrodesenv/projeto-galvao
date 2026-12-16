@@ -1,18 +1,20 @@
 import "server-only";
-import { cookies } from "next/headers";
+import { cache } from "react";
+import { pool } from "@/lib/db";
 import { getNotices, type Notice } from "@/lib/conexao";
-import { TIER_COOKIE, type Tier } from "@/lib/tier-shared";
+import { getSessionUser } from "@/lib/session";
+import type { Tier } from "@/lib/tier-shared";
 
 /**
- * Categoria do corretor logado.
- * DEMONSTRAÇÃO: enquanto os dados são de exemplo, vem de um cookie, trocado pelo
- * seletor do menu. Na integração, troque o corpo por uma consulta ao cadastro
- * (Parceiro GA até a primeira venda efetivada; depois, Parceiro Haus).
+ * Categoria do corretor logado, lida do cadastro (brokers.tier).
+ * Todo corretor começa como Parceiro GA; o admin promove a Haus em /admin/parceiros.
  */
-export async function getTier(): Promise<Tier> {
-  const v = (await cookies()).get(TIER_COOKIE)?.value;
-  return v === "ga" ? "ga" : "haus";
-}
+export const getTier = cache(async (): Promise<Tier> => {
+  const user = await getSessionUser();
+  if (!user?.brokerId) return "ga";
+  const { rows } = await pool.query(`select tier from brokers where id = $1`, [user.brokerId]);
+  return rows[0]?.tier === "haus" ? "haus" : "ga";
+});
 
 /** Comunicados que a categoria pode ver (os exclusivos Haus ficam de fora para o GA). */
 export async function visibleNotices(tier: Tier): Promise<Notice[]> {
