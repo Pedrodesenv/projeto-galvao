@@ -369,7 +369,7 @@ export function dateParts(iso: string) {
 /* Trocar por consultas ao banco quando as tabelas existirem.          */
 /* ================================================================== */
 
-export const ME = { name: "Bruno Lino", initials: "BL", rank: 7, rankUpdated: "2027-04-15", balance: 5775 };
+export const ME = { name: "Bruno Lino", initials: "BL", rank: 7, rankUpdated: "2027-04-15", balance: 0 };
 
 export type CatCategory = "relogios" | "bolsas" | "acessorios" | "tecnologia" | "viagem" | "casa" | "beleza" | "escrita";
 export const CAT_LABEL: Record<CatCategory, string> = {
@@ -424,22 +424,13 @@ const CATALOG: CatalogItem[] = [
 
 export type StatementStatus = "pendente" | "creditado" | "debitado";
 export type StatementRow = { id: string; date: string; title: string; detail: string; status: StatementStatus; points: number };
-const STATEMENT: StatementRow[] = [
-  { id: "m1", date: "2027-03-30", title: "Venda · The Haus Formosa", detail: "Unidade 801 · contrato assinado, aguardando liberação da comissão", status: "pendente", points: 5600 },
-  { id: "m2", date: "2027-03-12", title: "Resgate · Montblanc", detail: "Caneta esferográfica Meisterstück Classique · pedido GA-0042", status: "debitado", points: -3825 },
-  { id: "m3", date: "2027-03-05", title: "Venda · Haus Artefacto", detail: "Unidade 1202", status: "creditado", points: 4200 },
-  { id: "m4", date: "2027-02-20", title: "Venda em parceria · One Haus", detail: "Unidade 503 · pontos divididos entre 2 corretores (50%)", status: "creditado", points: 1600 },
-  { id: "m5", date: "2027-01-28", title: "Venda · Haus Artefacto", detail: "Unidade 704", status: "creditado", points: 3800 },
-];
+const STATEMENT: StatementRow[] = [];
 
 export type Redemption = {
   id: string; code: string; date: string; brand: string; name: string; variant: string;
   points: number; stage: 1 | 2 | 3 | 4; deliveredAt?: string; note: string;
 };
-const REDEMPTIONS: Redemption[] = [
-  { id: "r1", code: "GA-0042", date: "2027-03-12", brand: "Montblanc", name: "Caneta esferográfica Meisterstück Classique",
-    variant: "Versão única", points: 3825, stage: 4, deliveredAt: "2027-04-02", note: "Publicação nas redes validada pela equipe GA." },
-];
+const REDEMPTIONS: Redemption[] = [];
 
 const RANKING = [
   "Ana Beatriz Coutinho", "Rafael Medeiros", "Juliana Falcão", "Thiago Brandão", "Camila Nóbrega",

@@ -44,6 +44,11 @@ export default async function ExtratoPage() {
           <h2 className="text-lg font-normal">Movimentações</h2>
           <span className="text-xs font-light text-muted">R$ 500 em vendas efetivadas = 1 ponto</span>
         </div>
+        {rows.length === 0 && (
+          <p className="px-5 py-10 text-center text-sm font-light text-muted">
+            Você ainda não tem movimentações. Seus pontos aparecem aqui quando uma venda sua tiver a comissão liberada.
+          </p>
+        )}
         {rows.map((r) => (
           <div key={r.id} className="flex flex-wrap items-center gap-x-6 gap-y-1 border-b border-line px-5 py-4 last:border-b-0">
             <div className="w-24 text-xs font-light text-muted">{formatDate(r.date)}</div>
