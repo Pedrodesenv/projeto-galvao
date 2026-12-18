@@ -1,7 +1,7 @@
 "use server";
 
 import { pool } from "@/lib/db";
-import { requireBroker, requireStaff } from "@/lib/session";
+import { requireBroker, requireCommercial } from "@/lib/session";
 import type { RequestStatus } from "@/lib/types";
 
 export type Result = { ok: true } | { ok: false; error: string };
@@ -68,7 +68,7 @@ const NEXT: Record<RequestStatus, RequestStatus[]> = {
 
 /** Equipe muda o status de um pedido. Concluir desconta os pontos (trigger do banco); cancelar libera a reserva. */
 export async function setRequestStatus(requestId: string, next: RequestStatus): Promise<Result> {
-  const user = await requireStaff();
+  const user = await requireCommercial();
   if (!UUID.test(requestId) || !(next in NEXT)) return { ok: false, error: "Pedido inválido." };
 
   const db = await pool.connect();

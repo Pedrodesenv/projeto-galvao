@@ -75,3 +75,6 @@ Primeira vez neste computador:
 6. `npm.cmd run dev` → http://localhost:3000
 
 Dia a dia: só `npm.cmd run dev`. (`npm.cmd` evita o bloqueio de scripts do PowerShell.) Se o Neon reclamar de `channel_binding`, apagar `&channel_binding=require` da `DATABASE_URL`. Evitar deixar o projeto em pasta lenta/de rede, como Downloads em disco D:.
+
+- **Esqueci minha senha:** `/esqueci-senha` (CPF, CRECI ou e-mail) envia um link por e-mail (Better Auth, vale 1 hora) para `/redefinir-senha`. O envio usa SMTP (`src/lib/mailer.ts`) com as variáveis `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS` e `MAIL_FROM` no `.env`. Sem elas, o link só aparece no terminal do servidor.
+- **Painel admin:** igual ao protótipo "Painel GA". O administrador tem o seletor "Ver como" (cookie `ga-admin-view`), que só restringe a visão; as ações continuam checando o perfil real.

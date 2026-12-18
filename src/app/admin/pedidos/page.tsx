@@ -1,8 +1,10 @@
+import { requireSection } from "@/lib/session";
 import { PageHeader } from "@/components/ui";
 import { RequestsBoard } from "@/components/requests-board";
 import { getBrokers, getRequests, getRewards } from "@/lib/data";
 
 export default async function Pedidos() {
+  await requireSection("/admin/pedidos");
   const [requests, brokers, rewards] = await Promise.all([getRequests(), getBrokers(), getRewards()]);
   const rows = requests.map((r) => ({
     ...r,

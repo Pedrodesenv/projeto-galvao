@@ -1,9 +1,11 @@
+import { requireSection } from "@/lib/session";
 import Link from "next/link";
 import { ActiveToggle } from "@/components/active-toggle";
 import { PageHeader, Pill } from "@/components/ui";
 import { dateBR, getCampaigns } from "@/lib/data";
 
 export default async function Campanhas() {
+  await requireSection("/admin/campanhas");
   const campaigns = await getCampaigns();
   return (
     <>

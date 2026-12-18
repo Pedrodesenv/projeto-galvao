@@ -1,42 +1,44 @@
 "use client";
+
 import { useState } from "react";
-import { STAGES, formatDate, nf, type Redemption } from "@/lib/conexao";
-import { DemoNote, Section } from "./admin-header";
+import { ADMIN_ORDERS, ORDER_STAGES, fmt } from "@/lib/admin-demo";
+import { AHead, ATable, DemoLine, Tag, useToast } from "./ui";
 
-type Row = Redemption & { broker: string };
-
-export function ResgatesAdmin({ initial, broker }: { initial: Redemption[]; broker: string }) {
-  const [rows, setRows] = useState<Row[]>([
-    { id: "r2", code: "GA-0051", date: "2027-04-10", brand: "Rimowa", name: "Mala de bordo Essential Lite Cabin U", variant: "Cor prata", points: 4850, stage: 1, note: "Aguardando validação da publicação.", broker: "Rafael Medeiros" },
-    ...initial.map((r) => ({ ...r, broker })),
-  ]);
-  const move = (id: string, stage: 1 | 2 | 3 | 4) =>
-    setRows(rows.map((r) => (r.id === id ? { ...r, stage, deliveredAt: stage === 4 ? new Date().toISOString().slice(0, 10) : undefined } : r)));
-
+export function ResgatesAdmin() {
+  const { say, node } = useToast();
+  const [orders, setOrders] = useState(ADMIN_ORDERS.map((o) => ({ ...o })));
   return (
     <>
-      <DemoNote />
-      <Section title="Pedidos de resgate"><div className="overflow-x-auto">
-        <table className="w-full">
-          <thead><tr><th className="th">Pedido</th><th className="th">Corretor</th><th className="th">Item</th><th className="th text-right">Pontos</th><th className="th">Etapa</th></tr></thead>
-          <tbody className="divide-y divide-line">
-            {rows.map((r) => (
-              <tr key={r.id}>
-                <td className="td"><span className="font-semibold">{r.code}</span><span className="block text-[11px] text-muted">{formatDate(r.date)}</span></td>
-                <td className="td">{r.broker}</td>
-                <td className="td">{r.brand} · {r.name}<span className="block text-[11px] text-muted">{r.variant}</span></td>
-                <td className="td text-right">{nf(r.points)}</td>
-                <td className="td">
-                  <select className="input w-40" value={r.stage} onChange={(e) => move(r.id, Number(e.target.value) as 1 | 2 | 3 | 4)}>
-                    {STAGES.map((s, i) => <option key={s} value={i + 1}>{s}</option>)}
-                  </select>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table></div>
-        <p className="mt-3 border-t border-line pt-3 text-xs text-muted">Entrega em até 60 dias. O corretor deve publicar o prêmio marcando @galvaoamorim em até 5 dias após receber.</p>
-      </Section>
+      <AHead eyebrow="Resgates" title="Pedidos da Wishlist GA"
+        sub="Prazo de entrega: até 60 dias após a confirmação. A publicação nas redes libera o próximo resgate do corretor." />
+      <ATable minWidth={1040} head={["Pedido", "Corretor", "Item", "Pontos", "Prazo", "Status", "Publicação", "Ações"]}>
+        {orders.map((o) => {
+          const next = ORDER_STAGES[o.stage + 1];
+          return (
+            <tr key={o.code}>
+              <td className="text-[13px] font-bold">{o.code}</td>
+              <td className="font-semibold">{o.who}</td>
+              <td><span className="block">{o.item}</span><span className="mt-0.5 block text-xs text-muted">{o.variant}</span></td>
+              <td>{fmt(o.pts)}</td>
+              <td className="text-[13px]">{o.stage === 3 ? o.due : `até ${o.due}`}</td>
+              <td><Tag tone={o.stage === 3 ? "ok" : "pend"}>{ORDER_STAGES[o.stage]}</Tag></td>
+              <td className="text-[13px]">{o.stage < 3 ? "—" : o.post ? "Validada ✓" : "Aguardando post"}</td>
+              <td><div className="flex flex-wrap gap-1.5">
+                {o.stage < 3 && <button className="a-btn a-sm" type="button" onClick={() => {
+                  setOrders(orders.map((x) => (x.code === o.code ? { ...x, stage: x.stage + 1, due: x.stage + 1 === 3 ? `Entregue ${new Date().toLocaleDateString("pt-BR")}` : x.due } : x)));
+                  say(`Pedido ${o.code}: ${next}. O corretor acompanha em "Meus resgates".`);
+                }}>Marcar: {next}</button>}
+                {o.stage === 3 && !o.post && <button className="a-btn2 a-sm" type="button" onClick={() => {
+                  setOrders(orders.map((x) => (x.code === o.code ? { ...x, post: true } : x)));
+                  say("Publicação validada. Próximos resgates liberados.");
+                }}>Validar post</button>}
+              </div></td>
+            </tr>
+          );
+        })}
+      </ATable>
+      <DemoLine />
+      {node}
     </>
   );
 }

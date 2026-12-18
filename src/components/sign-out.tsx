@@ -1,17 +1,16 @@
 "use client";
 
-import { useRouter } from "next/navigation";
 import { authClient } from "@/lib/auth-client";
 
-export function SignOut({ className = "" }: { className?: string }) {
-  const router = useRouter();
+/** Sai da conta e abre a tela de login indicada (corretor: /login, equipe: /equipe). */
+export function SignOut({ className = "", to = "/login" }: { className?: string; to?: string }) {
   return (
     <button
       className={className}
       onClick={async () => {
         await authClient.signOut();
-        router.replace("/login");
-        router.refresh();
+        // Navegação completa: evita que a página atual recarregue sem sessão e mande para outro login.
+        window.location.assign(to);
       }}
     >
       Sair

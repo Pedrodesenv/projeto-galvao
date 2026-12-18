@@ -1,9 +1,11 @@
+import { requireSection } from "@/lib/session";
 import Link from "next/link";
 import { ActiveToggle } from "@/components/active-toggle";
 import { LevelBadge, PageHeader, Pill } from "@/components/ui";
 import { getLevels, getRewards } from "@/lib/data";
 
 export default async function Catalogo() {
+  await requireSection("/admin/catalogo");
   const [rewards, levels] = await Promise.all([getRewards(), getLevels()]);
   return (
     <>

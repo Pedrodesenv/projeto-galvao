@@ -6,7 +6,9 @@ import { redirect } from "next/navigation";
 import { hashPassword } from "better-auth/crypto";
 import type { PoolClient } from "pg";
 import { pool } from "@/lib/db";
-import { requireAdmin, requireStaff } from "@/lib/session";
+import { requireAdmin, requireCommercial } from "@/lib/session";
+import { STAFF_ROLES, type StaffRole } from "@/lib/access";
+import { isValidCpf, onlyDigits } from "@/lib/cadastro-rules";
 
 export type FormState = { ok: boolean; error?: string; message?: string; tempPassword?: string; brokerId?: string };
 
@@ -37,10 +39,12 @@ const isUnique = (e: unknown) => (e as { code?: string })?.code === "23505";
 // ───────────────────────── Corretores ─────────────────────────
 
 export async function createBroker(_: FormState, f: FormData): Promise<FormState> {
-  const user = await requireStaff();
-  const name = str(f, "name"), email = str(f, "email").toLowerCase(), phone = str(f, "phone"), creci = str(f, "creci");
+  const user = await requireCommercial();
+  const name = str(f, "name"), email = str(f, "email").toLowerCase(), phone = str(f, "phone"), creci = str(f, "creci").toUpperCase();
+  const cpf = onlyDigits(str(f, "cpf"));
   if (name.length < 3) return { ok: false, error: "Informe o nome completo." };
   if (!EMAIL.test(email)) return { ok: false, error: "E-mail inválido." };
+  if (cpf && !isValidCpf(cpf)) return { ok: false, error: "CPF inválido." };
 
   const password = tempPassword();
   const hash = await hashPassword(password);
@@ -53,15 +57,15 @@ export async function createBroker(_: FormState, f: FormData): Promise<FormState
     await db.query(`insert into "account"(id, "accountId", "providerId", "userId", password) values ($1,$2,'credential',$2,$3)`, [randomUUID(), id, hash]);
     await db.query(`insert into profiles(id, role, full_name) values ($1,'corretor',$2)`, [id, name]);
     const b = await db.query(
-      `insert into brokers(profile_id, full_name, email, creci, phone) values ($1,$2,$3,$4,$5) returning id`,
-      [id, name, email, creci || null, phone || null],
+      `insert into brokers(profile_id, full_name, email, creci, phone, cpf) values ($1,$2,$3,$4,$5,$6) returning id`,
+      [id, name, email, creci || null, phone || null, cpf || null],
     );
     brokerId = b.rows[0].id;
     await audit(db, user.id, "corretor_criado", "broker", brokerId, { name, email });
     await db.query("commit");
   } catch (e) {
     await db.query("rollback").catch(() => {});
-    if (isUnique(e)) return { ok: false, error: "Já existe um usuário com esse e-mail." };
+    if (isUnique(e)) return { ok: false, error: "Já existe um usuário com esse e-mail ou CPF." };
     console.error("createBroker", e);
     return { ok: false, error: "Não foi possível cadastrar. Tente de novo." };
   } finally {
@@ -72,8 +76,10 @@ export async function createBroker(_: FormState, f: FormData): Promise<FormState
 }
 
 export async function updateBroker(_: FormState, f: FormData): Promise<FormState> {
-  const user = await requireStaff();
+  const user = await requireCommercial();
   const id = str(f, "id"), name = str(f, "name"), email = str(f, "email").toLowerCase(), phone = str(f, "phone"), creci = str(f, "creci");
+  const cpf = onlyDigits(str(f, "cpf"));
+  if (cpf && !isValidCpf(cpf)) return { ok: false, error: "CPF inválido." };
   if (!UUID.test(id)) return { ok: false, error: "Corretor inválido." };
   if (name.length < 3) return { ok: false, error: "Informe o nome completo." };
   if (!EMAIL.test(email)) return { ok: false, error: "E-mail inválido." };
@@ -84,6 +90,7 @@ export async function updateBroker(_: FormState, f: FormData): Promise<FormState
     const cur = (await db.query(`select profile_id from brokers where id = $1 for update`, [id])).rows[0];
     if (!cur) { await db.query("rollback"); return { ok: false, error: "Corretor não encontrado." }; }
     await db.query(`update brokers set full_name = $2, email = $3, phone = $4, creci = $5 where id = $1`, [id, name, email, phone || null, creci || null]);
+    if (cpf) await db.query(`update brokers set cpf = $2 where id = $1`, [id, cpf]);
     if (cur.profile_id) {
       await db.query(`update profiles set full_name = $2 where id = $1`, [cur.profile_id, name]);
       await db.query(`update "user" set name = $2, email = $3, "updatedAt" = now() where id = $1`, [cur.profile_id, name, email]);
@@ -104,7 +111,7 @@ export async function updateBroker(_: FormState, f: FormData): Promise<FormState
 
 /** Ativa ou desativa o acesso. Desativar também derruba as sessões abertas. */
 export async function setBrokerActive(brokerId: string, active: boolean): Promise<FormState> {
-  const user = await requireStaff();
+  const user = await requireCommercial();
   if (!UUID.test(brokerId)) return { ok: false, error: "Corretor inválido." };
   const db = await pool.connect();
   try {
@@ -196,7 +203,7 @@ export async function adjustPoints(_: FormState, f: FormData): Promise<FormState
 // ───────────────────────── Prêmios ─────────────────────────
 
 export async function saveReward(_: FormState, f: FormData): Promise<FormState> {
-  const user = await requireStaff();
+  const user = await requireAdmin();
   const id = str(f, "id");
   const name = str(f, "name"), description = str(f, "description"), imageUrl = str(f, "imageUrl");
   const cost = optInt(f, "pointsCost"), level = optInt(f, "minLevelId"), stock = optInt(f, "stock");
@@ -249,7 +256,7 @@ export async function saveReward(_: FormState, f: FormData): Promise<FormState> 
 }
 
 export async function setRewardActive(rewardId: string, active: boolean): Promise<FormState> {
-  const user = await requireStaff();
+  const user = await requireAdmin();
   if (!UUID.test(rewardId)) return { ok: false, error: "Prêmio inválido." };
   const db = await pool.connect();
   try {
@@ -273,7 +280,7 @@ export async function setRewardActive(rewardId: string, active: boolean): Promis
 // ───────────────────────── Campanhas ─────────────────────────
 
 export async function saveCampaign(_: FormState, f: FormData): Promise<FormState> {
-  const user = await requireStaff();
+  const user = await requireAdmin();
   const id = str(f, "id"), name = str(f, "name"), startsOn = str(f, "startsOn"), endsOn = str(f, "endsOn");
   const goal = optInt(f, "goalPoints");
   const active = bool(f, "active");
@@ -310,7 +317,7 @@ export async function saveCampaign(_: FormState, f: FormData): Promise<FormState
 }
 
 export async function setCampaignActive(campaignId: string, active: boolean): Promise<FormState> {
-  const user = await requireStaff();
+  const user = await requireAdmin();
   if (!UUID.test(campaignId)) return { ok: false, error: "Campanha inválida." };
   const db = await pool.connect();
   try {
@@ -328,5 +335,137 @@ export async function setCampaignActive(campaignId: string, active: boolean): Pr
   }
   revalidatePath("/admin", "layout");
   revalidatePath("/portal", "layout");
+  return { ok: true };
+}
+
+
+// ───────────────────────── Cadastros pelo portal e faixa (GA / Haus) ─────────────────────────
+
+/** Aprova um cadastro do /primeiro-acesso: cria o login com senha provisória (mostrada uma única vez). */
+export async function approveSignup(signupId: string): Promise<FormState> {
+  const user = await requireCommercial();
+  if (!UUID.test(signupId)) return { ok: false, error: "Cadastro inválido." };
+  const password = tempPassword();
+  const hash = await hashPassword(password);
+  const db = await pool.connect();
+  try {
+    await db.query("begin");
+    const s = (await db.query(`select * from broker_signups where id = $1 for update`, [signupId])).rows[0];
+    if (!s) { await db.query("rollback"); return { ok: false, error: "Cadastro não encontrado." }; }
+    if (s.status !== "pendente") { await db.query("rollback"); return { ok: false, error: "Este cadastro já foi analisado." }; }
+    const id = randomUUID();
+    await db.query(`insert into "user"(id, name, email, "emailVerified") values ($1,$2,$3,true)`, [id, s.full_name, s.email]);
+    await db.query(`insert into "account"(id, "accountId", "providerId", "userId", password) values ($1,$2,'credential',$2,$3)`, [randomUUID(), id, hash]);
+    await db.query(`insert into profiles(id, role, full_name, must_change_password) values ($1,'corretor',$2,true)`, [id, s.full_name]);
+    const b = await db.query(
+      `insert into brokers(profile_id, full_name, email, creci, phone, cpf, agency, tier) values ($1,$2,$3,$4,$5,$6,$7,'ga') returning id`,
+      [id, s.full_name, s.email, s.creci, s.phone, s.cpf, s.agency],
+    );
+    await db.query(`update broker_signups set status = 'aprovado', profile_id = $2, reviewed_by = $3, reviewed_at = now() where id = $1`, [signupId, id, user.id]);
+    await audit(db, user.id, "cadastro_aprovado", "broker", b.rows[0].id, { email: s.email });
+    await db.query("commit");
+  } catch (e) {
+    await db.query("rollback").catch(() => {});
+    if (isUnique(e)) return { ok: false, error: "Já existe um usuário com esse e-mail ou CPF." };
+    console.error("approveSignup", e);
+    return { ok: false, error: "Não foi possível aprovar. Tente de novo." };
+  } finally {
+    db.release();
+  }
+  // Sem revalidatePath: a lista só atualiza quando a equipe fecha o aviso com a senha (veja RosterActions).
+  return { ok: true, tempPassword: password, message: "Cadastro aprovado. Envie o acesso ao corretor." };
+}
+
+export async function rejectSignup(signupId: string): Promise<FormState> {
+  const user = await requireCommercial();
+  if (!UUID.test(signupId)) return { ok: false, error: "Cadastro inválido." };
+  const r = await pool.query(
+    `update broker_signups set status = 'recusado', reviewed_by = $2, reviewed_at = now() where id = $1 and status = 'pendente' returning id`,
+    [signupId, user.id],
+  );
+  if (!r.rowCount) return { ok: false, error: "Este cadastro já foi analisado." };
+  revalidatePath("/admin", "layout");
+  return { ok: true };
+}
+
+/** Promove para Parceiro Haus ou volta para Parceiro GA. */
+export async function setBrokerTier(brokerId: string, tier: "ga" | "haus"): Promise<FormState> {
+  const user = await requireCommercial();
+  if (!UUID.test(brokerId) || (tier !== "ga" && tier !== "haus")) return { ok: false, error: "Dados inválidos." };
+  const db = await pool.connect();
+  try {
+    await db.query("begin");
+    const r = await db.query(`update brokers set tier = $2, tier_changed_at = now(), tier_changed_by = $3 where id = $1 returning id`, [brokerId, tier, user.id]);
+    if (!r.rowCount) { await db.query("rollback"); return { ok: false, error: "Corretor não encontrado." }; }
+    await audit(db, user.id, "faixa_alterada", "broker", brokerId, { tier });
+    await db.query("commit");
+  } catch (e) {
+    await db.query("rollback").catch(() => {});
+    console.error("setBrokerTier", e);
+    return { ok: false, error: "Não foi possível alterar." };
+  } finally {
+    db.release();
+  }
+  revalidatePath("/admin", "layout");
+  return { ok: true };
+}
+
+// ───────────────────────── Equipe (usuários e permissões) ─────────────────────────
+
+export async function createStaffUser(_: FormState, f: FormData): Promise<FormState> {
+  const user = await requireAdmin();
+  const name = str(f, "name"), email = str(f, "email").toLowerCase(), role = str(f, "role") as StaffRole;
+  if (name.length < 3) return { ok: false, error: "Informe o nome completo." };
+  if (!EMAIL.test(email)) return { ok: false, error: "E-mail inválido." };
+  if (!STAFF_ROLES.includes(role)) return { ok: false, error: "Escolha o perfil." };
+  const password = tempPassword();
+  const hash = await hashPassword(password);
+  const db = await pool.connect();
+  try {
+    await db.query("begin");
+    const id = randomUUID();
+    await db.query(`insert into "user"(id, name, email, "emailVerified") values ($1,$2,$3,true)`, [id, name, email]);
+    await db.query(`insert into "account"(id, "accountId", "providerId", "userId", password) values ($1,$2,'credential',$2,$3)`, [randomUUID(), id, hash]);
+    await db.query(`insert into profiles(id, role, full_name, must_change_password) values ($1,$2,$3,true)`, [id, role, name]);
+    await audit(db, user.id, "usuario_criado", "profile", id, { email, role });
+    await db.query("commit");
+  } catch (e) {
+    await db.query("rollback").catch(() => {});
+    if (isUnique(e)) return { ok: false, error: "Já existe um usuário com esse e-mail." };
+    console.error("createStaffUser", e);
+    return { ok: false, error: "Não foi possível criar o usuário." };
+  } finally {
+    db.release();
+  }
+  revalidatePath("/admin/usuarios");
+  return { ok: true, tempPassword: password, message: `${name} foi cadastrado como ${role}.` };
+}
+
+/** Muda o perfil ou desativa um membro da equipe. Ninguém altera a si mesmo (evita ficar sem administrador). */
+export async function updateStaffUser(profileId: string, patch: { role?: StaffRole; active?: boolean }): Promise<FormState> {
+  const user = await requireAdmin();
+  if (!UUID.test(profileId) && !/^[\w-]{10,}$/.test(profileId)) return { ok: false, error: "Usuário inválido." };
+  if (profileId === user.id) return { ok: false, error: "Você não pode alterar o próprio acesso." };
+  if (patch.role && !STAFF_ROLES.includes(patch.role)) return { ok: false, error: "Perfil inválido." };
+  const db = await pool.connect();
+  try {
+    await db.query("begin");
+    const cur = (await db.query(`select role from profiles where id = $1 for update`, [profileId])).rows[0];
+    if (!cur || cur.role === "corretor") { await db.query("rollback"); return { ok: false, error: "Usuário da equipe não encontrado." }; }
+    if (patch.role) await db.query(`update profiles set role = $2 where id = $1`, [profileId, patch.role]);
+    if (patch.active !== undefined) {
+      await db.query(`update profiles set active = $2 where id = $1`, [profileId, patch.active]);
+      if (!patch.active) await db.query(`delete from "session" where "userId" = $1`, [profileId]);
+    }
+    await audit(db, user.id, "usuario_alterado", "profile", profileId, patch);
+    await db.query("commit");
+  } catch (e) {
+    await db.query("rollback").catch(() => {});
+    console.error("updateStaffUser", e);
+    return { ok: false, error: "Não foi possível salvar." };
+  } finally {
+    db.release();
+  }
+  revalidatePath("/admin/usuarios");
   return { ok: true };
 }

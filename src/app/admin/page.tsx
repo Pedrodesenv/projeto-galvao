@@ -1,131 +1,105 @@
 import Link from "next/link";
-import { PageHeader, Stat } from "@/components/ui";
-import { brl, brlCompact, getBrokers } from "@/lib/data";
-import {
-  EVENT_LABEL, NOTICE_LABEL, STAGES, ME, dateParts, formatDate,
-  getEvents, getNotices, getPointsSummary, getRanking, getRedemptions, nf,
-} from "@/lib/conexao";
-import { requireStaff } from "@/lib/session";
+import { canAccess } from "@/lib/access";
+import { DEMO_COUNTS } from "@/lib/admin-demo";
+import { getPendingSignups } from "@/lib/data";
+import { pool } from "@/lib/db";
+import { requireSection } from "@/lib/session";
 
-export const metadata = { title: "Dashboard · Admin" };
+export const metadata = { title: "Visão geral · Admin" };
+
+function greeting() {
+  const h = Number(new Intl.DateTimeFormat("pt-BR", { hour: "numeric", hour12: false, timeZone: "America/Sao_Paulo" }).format(new Date()));
+  return h < 12 ? "Bom dia" : h < 18 ? "Boa tarde" : "Boa noite";
+}
+
+const ACTION_TEXT: Record<string, string> = {
+  cadastro_aprovado: "Cadastro aprovado como Parceiro GA",
+  cadastro_recusado: "Cadastro recusado",
+  faixa_alterada: "Categoria do corretor alterada",
+  corretor_criado: "Corretor cadastrado pela equipe",
+  corretor_editado: "Dados de corretor atualizados",
+  corretor_desativado: "Acesso de corretor desativado",
+  corretor_reativado: "Acesso de corretor reativado",
+  senha_redefinida: "Senha provisória gerada para corretor",
+  pontos_ajustados: "Ajuste manual de pontos",
+  usuario_criado: "Usuário da equipe criado",
+  usuario_alterado: "Perfil de usuário da equipe alterado",
+};
 
 export default async function Dashboard() {
-  await requireStaff();
-  const [brokers, ranking, redemptions, events, notices, sum] = await Promise.all([
-    getBrokers(), getRanking(), getRedemptions(), getEvents(), getNotices(), getPointsSummary(),
+  const me = await requireSection("/admin");
+  const [signups, log] = await Promise.all([
+    me.role === "marketing" ? Promise.resolve(0) : getPendingSignups(),
+    pool.query(
+      `select a.action, a.detail, a.created_at, coalesce(p.full_name, 'Sistema') as who,
+              coalesce(b.full_name, '') as broker
+         from audit_log a
+         left join profiles p on p.id = a.actor_id
+         left join brokers b on a.entity = 'broker' and b.id::text = a.entity_id
+        order by a.created_at desc limit 7`,
+    ).then((r) => r.rows),
   ]);
-  const active = brokers.filter((b) => b.active);
-  const vgv = brokers.reduce((s, b) => s + b.vgvCents, 0);
-  const inProgress = redemptions.filter((r) => r.stage < 4);
-  const next = events[0];
-  const top = [...brokers].sort((a, b) => b.vgvCents - a.vgvCents).slice(0, 5);
+
+  const pend = [
+    { href: "/admin/corretores", label: "Cadastros a aprovar", value: signups, hint: "Conferir CRECI e liberar acesso" },
+    { href: "/admin/agenda", label: "Inscrições a confirmar", value: DEMO_COUNTS.eventos, hint: "Confirmação vai por e-mail" },
+    { href: "/admin/resgates", label: "Resgates em andamento", value: DEMO_COUNTS.resgates, hint: "Prazo de 60 dias por pedido" },
+    { href: "/admin/vendas", label: "Pontos a liberar", value: DEMO_COUNTS.vendas, hint: "Vendas aguardando a comissão" },
+  ].filter((p) => canAccess(me.role, p.href));
+
+  const shortcuts = [
+    { href: "/admin/vendas?novo=venda", base: "/admin/vendas", label: "Lançar venda" },
+    { href: "/admin/comunicados?novo=1", base: "/admin/comunicados", label: "Novo comunicado" },
+    { href: "/admin/agenda?novo=1", base: "/admin/agenda", label: "Novo evento", noCom: true },
+    { href: "/admin/empreendimentos", base: "/admin/empreendimentos", label: "Atualizar tabela" },
+    { href: "/admin/wishlist?novo=1", base: "/admin/wishlist", label: "Adicionar produto" },
+  ].filter((q) => canAccess(me.role, q.base) && !(q.noCom && me.role === "comercial"));
+
+  const when = (d: Date) =>
+    new Intl.DateTimeFormat("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit", timeZone: "America/Sao_Paulo" })
+      .format(d).replace(",", " ·").replace(":", "h");
 
   return (
     <>
-      <PageHeader title="Dashboard" subtitle="Conexão GA · Ciclo 2026/2027" />
-
-      <div className="grid grid-cols-2 gap-5 lg:grid-cols-4">
-        <Stat label="Corretores ativos" value={active.length} hint={`${brokers.length} cadastrados`} />
-        <Stat label="VGV comercializado" value={brlCompact(vgv)} hint={brl(vgv)} />
-        <Stat label="Pontos creditados" value={nf(sum.accumulated - sum.pending)} hint={`${nf(sum.pending)} pendentes`} />
-        <Stat label="Resgates em andamento" value={inProgress.length + 1} hint={`${redemptions.filter((r) => r.stage === 4).length} entregues`} />
+      <div>
+        <div className="a-eyebrow">Visão geral</div>
+        <h1 className="a-h1">{greeting()}, equipe GA.</h1>
+        <p className="a-sub">Tudo o que precisa da sua atenção no Conexão GA.</p>
       </div>
 
-      <div className="mt-6 grid gap-5 lg:grid-cols-2">
-        <section className="card p-5">
-          <div className="mb-4 flex items-center justify-between">
-            <h2 className="text-sm font-bold uppercase tracking-wider">Ranking do ciclo</h2>
-            <Link href="/admin/vendas" className="text-xs font-semibold text-brand">Vendas e pontos</Link>
-          </div>
-          <ol className="divide-y divide-line">
-            {ranking.slice(0, 5).map((r, i) => (
-              <li key={r.name} className="flex items-center gap-3 py-2.5 text-sm">
-                <span className="figure w-6 text-lg text-muted">{i + 1}</span>
-                <span className="flex-1 font-medium">{r.name}</span>
-              </li>
-            ))}
-          </ol>
-        </section>
+      <section className="grid gap-3.5" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(210px, 1fr))" }}>
+        {pend.map((p) => (
+          <Link key={p.href} href={p.href} className="card flex flex-col gap-1.5 p-5 text-left transition hover:border-brand">
+            <span className="a-eyebrow">{p.label}</span>
+            <span className="font-display text-4xl font-light leading-tight text-brand">{p.value}</span>
+            <span className="text-[13px] text-muted">{p.hint}</span>
+          </Link>
+        ))}
+      </section>
 
-        <section className="card p-5">
-          <div className="mb-4 flex items-center justify-between">
-            <h2 className="text-sm font-bold uppercase tracking-wider">Resgates em andamento</h2>
-            <Link href="/admin/resgates" className="text-xs font-semibold text-brand">Ver todos</Link>
+      <section className="flex flex-wrap gap-4">
+        <div className="card flex-[1_1_300px] p-[22px]">
+          <h2 className="text-base font-semibold">Atalhos</h2>
+          <div className="mt-3.5 grid gap-2.5" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(160px, 1fr))" }}>
+            {shortcuts.map((q) => <Link key={q.label} href={q.href} className="a-btn2 !justify-start">{q.label}</Link>)}
           </div>
-          <ul className="divide-y divide-line">
-            <li className="flex items-center justify-between gap-3 py-3 text-sm">
-              <div>
-                <div className="font-medium">{ME.name}</div>
-                <div className="text-xs text-muted">Pedido de exemplo · Wishlist GA</div>
+        </div>
+        <div className="card flex-[2_1_420px] p-[22px]">
+          <h2 className="text-base font-semibold">Atividade recente</h2>
+          <div className="mt-2">
+            {log.length === 0 && <p className="py-3 text-sm text-muted">Nenhuma atividade registrada ainda. Aprovações, mudanças de categoria e ajustes aparecem aqui.</p>}
+            {log.map((l, i) => (
+              <div key={i} className="flex gap-3.5 border-b border-surface-2 py-[11px] text-sm">
+                <span className="w-[92px] flex-none pt-0.5 text-xs text-muted">{when(l.created_at)}</span>
+                <span className="flex-1">
+                  {ACTION_TEXT[l.action] ?? l.action}{l.broker ? `: ${l.broker}` : ""}
+                  {l.action === "faixa_alterada" && l.detail?.tier ? ` (${l.detail.tier === "haus" ? "Parceiro Haus" : "Parceiro GA"})` : ""}
+                  {" "}<span className="text-xs text-muted">· {l.who}</span>
+                </span>
               </div>
-              <span className="chip">{STAGES[0]}</span>
-            </li>
-            {inProgress.map((r) => (
-              <li key={r.id} className="flex items-center justify-between gap-3 py-3 text-sm">
-                <div>
-                  <div className="font-medium">{r.brand} · {r.name}</div>
-                  <div className="text-xs text-muted">{r.code} · {nf(r.points)} pts</div>
-                </div>
-                <span className="chip">{STAGES[r.stage - 1]}</span>
-              </li>
             ))}
-          </ul>
-        </section>
-      </div>
-
-      <div className="mt-5 grid gap-5 lg:grid-cols-2">
-        <section className="card p-5">
-          <div className="mb-4 flex items-center justify-between">
-            <h2 className="text-sm font-bold uppercase tracking-wider">Próximo encontro</h2>
-            <Link href="/admin/agenda" className="text-xs font-semibold text-brand">Agenda</Link>
           </div>
-          {next ? (
-            <div className="flex gap-4">
-              <div className="w-12 text-center">
-                <div className="figure text-3xl">{dateParts(next.date).day}</div>
-                <div className="text-[10px] font-semibold uppercase tracking-wider text-muted">{dateParts(next.date).month}</div>
-              </div>
-              <div>
-                <div className="kicker">{EVENT_LABEL[next.kind]}</div>
-                <div className="mt-1 text-sm font-medium">{next.title}</div>
-                <div className="mt-1 text-xs text-muted">
-                  {next.time} · {next.place} · {next.seatsTotal - next.seatsLeft}/{next.seatsTotal} inscritos
-                </div>
-              </div>
-            </div>
-          ) : <p className="text-sm text-muted">Nenhum evento agendado.</p>}
-        </section>
-
-        <section className="card p-5">
-          <div className="mb-4 flex items-center justify-between">
-            <h2 className="text-sm font-bold uppercase tracking-wider">Últimos comunicados</h2>
-            <Link href="/admin/comunicados" className="text-xs font-semibold text-brand">Comunicados</Link>
-          </div>
-          <ul className="divide-y divide-line">
-            {notices.slice(0, 3).map((n) => (
-              <li key={n.id} className="py-2.5">
-                <div className="kicker">{NOTICE_LABEL[n.kind]} · {formatDate(n.date)}</div>
-                <div className="mt-1 text-sm">{n.title}</div>
-              </li>
-            ))}
-          </ul>
-        </section>
-      </div>
-
-      <section className="card mt-5 p-5">
-        <h2 className="mb-4 text-sm font-bold uppercase tracking-wider">Maiores volumes de venda</h2>
-        <table className="w-full">
-          <thead><tr><th className="th">#</th><th className="th">Corretor</th><th className="th text-right">VGV</th></tr></thead>
-          <tbody className="divide-y divide-line">
-            {top.map((b, i) => (
-              <tr key={b.id}>
-                <td className="td text-muted">{i + 1}</td>
-                <td className="td font-semibold"><Link href={`/admin/corretores/${b.id}`} className="hover:text-brand">{b.name}</Link></td>
-                <td className="td text-right font-semibold">{brl(b.vgvCents)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+        </div>
       </section>
     </>
   );

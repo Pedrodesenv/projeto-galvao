@@ -1,8 +1,11 @@
 import { Suspense } from "react";
-import { Sidebar } from "@/components/sidebar";
-import { AdminMobileNav } from "@/components/admin-mobile-nav";
-import { getPendingCount } from "@/lib/data";
-import { requireStaff } from "@/lib/session";
+import { AdminSideNav } from "@/components/admin/admin-shell-nav";
+import { SignOut } from "@/components/sign-out";
+import { getPendingSignups } from "@/lib/data";
+import { DEMO_COUNTS } from "@/lib/admin-demo";
+import { ROLE_LABEL, type StaffRole } from "@/lib/access";
+import { requireStaffView } from "@/lib/session";
+import { ViewAs } from "@/components/admin/view-as";
 
 export default function AdminLayout({ children }: LayoutProps<"/admin">) {
   return (
@@ -13,17 +16,34 @@ export default function AdminLayout({ children }: LayoutProps<"/admin">) {
 }
 
 async function AdminShell({ children }: { children: React.ReactNode }) {
-  const user = await requireStaff();
-  const pending = await getPendingCount();
+  const user = await requireStaffView();
+  const signups = user.role === "marketing" ? 0 : await getPendingSignups();
+  const badges = {
+    "/admin/corretores": signups,
+    "/admin/vendas": DEMO_COUNTS.vendas,
+    "/admin/resgates": DEMO_COUNTS.resgates,
+    "/admin/agenda": DEMO_COUNTS.eventos,
+  };
   return (
-    <div className="flex min-h-screen flex-col md:flex-row">
-      <AdminMobileNav pending={pending} />
-      <Suspense fallback={<aside className="hidden w-64 shrink-0 border-r border-line md:block" />}>
-        <Sidebar pending={pending} name={user.name} roleLabel={user.role === "admin" ? "Administrador" : "Comercial"} />
-      </Suspense>
-      <main className="mx-auto w-full max-w-6xl flex-1 px-5 py-8 md:px-10">
-        <Suspense fallback={<div className="text-sm text-muted">Carregando…</div>}>{children}</Suspense>
-      </main>
+    <div className="min-h-screen bg-bg font-sans text-ink">
+      <header className="flex flex-wrap items-center justify-between gap-4 bg-side px-5 py-3 text-side-ink md:px-7">
+        <div className="flex items-center gap-4">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/logo.png" alt="Galvão Amorim Construtora" className="block h-auto w-[124px]" />
+          <div className="border-l border-side-line pl-4 text-[10px] tracking-[0.3em] text-brand">PAINEL CONEXÃO GA</div>
+        </div>
+        <div className="flex flex-wrap items-center gap-3 text-xs">
+          {user.realRole === "admin" && <ViewAs current={user.role} />}
+                    {/* No celular o menu lateral vira faixa, então o Sair fica aqui. */}
+          <SignOut to="/equipe" className="min-h-[34px] border border-side-line px-3 text-xs font-bold text-side-ink/85 transition hover:bg-side-hover md:hidden" />
+        </div>
+      </header>
+      <div className="flex min-h-[calc(100vh-64px)] flex-col md:flex-row">
+        <AdminSideNav role={user.role} name={user.name} roleLabel={ROLE_LABEL[user.realRole as StaffRole]} badges={badges} />
+        <main className="flex w-full min-w-0 max-w-[1240px] flex-1 flex-col gap-5 px-4 pb-16 pt-5 md:px-8 md:pt-7">
+          <Suspense fallback={<div className="text-sm text-muted">Carregando…</div>}>{children}</Suspense>
+        </main>
+      </div>
     </div>
   );
 }

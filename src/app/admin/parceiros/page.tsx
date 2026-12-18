@@ -3,12 +3,12 @@ import { Stat } from "@/components/ui";
 import { AdminHeader } from "@/components/admin/admin-header";
 import { ParceirosAdmin } from "@/components/admin/parceiros-admin";
 import { getPartners } from "@/lib/parceiros";
-import { requireStaff } from "@/lib/session";
+import { requireSection } from "@/lib/session";
 
 export const metadata = { title: "Parceiros · Admin" };
 
 export default async function Page() {
-  const user = await requireStaff();
+  const user = await requireSection("/admin/parceiros");
   const list = await getPartners();
   return (
     <>

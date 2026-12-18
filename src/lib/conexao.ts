@@ -57,10 +57,17 @@ export type PortalEvent = {
   seatsLeft: number;
   /** Encontro fechado, só para convidados. */
   inviteOnly?: boolean;
-  /** O corretor logado já confirmou presença. */
+    /** O corretor logado já confirmou presença. */
   enrolled?: boolean;
   /** Só Parceiro Haus pode se inscrever. */
   hausOnly?: boolean;
+  /** Texto longo da página do evento. */
+  long?: string;
+  /** "Palestrante" ou "Anfitriões". */
+  speakerLabel?: string;
+  speaker?: string;
+  role?: string;
+  program?: { time: string; title: string }[];
 };
 export type Development = {
   id: string;
@@ -70,6 +77,8 @@ export type Development = {
   status: "lancamento" | "em_obras" | "entregue";
   /** Versão vigente da tabela de vendas, ex.: "abril/2027". */
   priceSheet: string;
+  /** Data da última atualização da tabela (ISO). */
+  priceSheetDate: string;
   files: { label: string; href: string }[];
 };
 
@@ -239,6 +248,7 @@ const DEVELOPMENTS: Development[] = [
     district: "Jardim Oceania, João Pessoa",
     status: "lancamento",
     priceSheet: "abril/2027",
+    priceSheetDate: "2027-04-01",
     files: [
       { label: "Book digital", href: "#" },
       { label: "Tabela de vendas", href: "#" },
@@ -253,6 +263,7 @@ const DEVELOPMENTS: Development[] = [
     district: "Altiplano Cabo Branco, João Pessoa",
     status: "em_obras",
     priceSheet: "abril/2027",
+    priceSheetDate: "2027-04-01",
     files: [
       { label: "Book digital", href: "#" },
       { label: "Tabela de vendas", href: "#" },
@@ -267,6 +278,7 @@ const DEVELOPMENTS: Development[] = [
     district: "Praia Formosa, Cabedelo",
     status: "em_obras",
     priceSheet: "abril/2027",
+    priceSheetDate: "2027-04-01",
     files: [
       { label: "Book digital", href: "#" },
       { label: "Tabela de vendas", href: "#" },
@@ -281,7 +293,7 @@ const RULES: RuleCard[] = [
     id: "r-1",
     ref: "Itens 1 e 2",
     title: "Quem participa",
-    body: "Corretores com CRECI ativo que intermediaram ao menos uma venda Galvão Amorim a partir de janeiro/2026. A participação é individual, pelo próprio CPF/CRECI, inclusive para quem é vinculado a imobiliária.",
+    body: "Corretores com CRECI ativo, após conferência da Galvão Amorim. Todos entram como Parceiro GA; a primeira venda efetivada torna o corretor Parceiro Haus, categoria que se mantém. A participação é individual, pelo próprio CPF/CRECI.",
   },
   {
     id: "r-2",
@@ -329,8 +341,29 @@ export async function getUnreadNoticeCount(): Promise<number> {
   return NOTICES.filter((n) => !n.read).length;
 }
 
+const EVENT_EXTRA: Record<string, Pick<PortalEvent, "long" | "speakerLabel" | "speaker" | "role" | "program">> = {
+  "e-001": { speakerLabel: "Anfitriões", speaker: "Equipe comercial Galvão Amorim", role: "Recepção e organização do encontro",
+    long: "Uma manhã leve para aproximar corretores parceiros e o time comercial da Galvão Amorim. Partidas em duplas para todos os níveis, seguidas de brunch e conversa sem pauta.",
+    program: [{ time: "8h", title: "Check-in e aquecimento" }, { time: "8h30", title: "Partidas em duplas" }, { time: "10h30", title: "Brunch e networking" }] },
+  "e-002": { speakerLabel: "Palestrante", speaker: "[Nome do arquiteto responsável]", role: "Arquitetura do projeto Haus Artefacto",
+    long: "Treinamento completo do Haus Artefacto: conceito, implantação, plantas e diferenciais, com a equipe de arquitetura do projeto. Você sai com os argumentos de venda e as respostas para as dúvidas mais comuns dos clientes.",
+    program: [{ time: "19h", title: "Boas-vindas" }, { time: "19h15", title: "Conceito e implantação" }, { time: "20h", title: "Plantas e diferenciais" }, { time: "20h40", title: "Perguntas e coquetel" }] },
+  "e-003": { speakerLabel: "Palestrante", speaker: "[Nome do palestrante convidado]", role: "Especialista em negociação de alto padrão",
+    long: "Oficina prática sobre como conduzir objeções, prazos e condições em vendas de ticket alto. Formato em grupos, com casos reais do mercado de João Pessoa.",
+    program: [{ time: "9h", title: "Abertura" }, { time: "9h15", title: "Objeções no ticket alto" }, { time: "10h30", title: "Exercícios em grupo" }, { time: "11h30", title: "Encerramento" }] },
+  "e-004": { speakerLabel: "Anfitriões", speaker: "Equipe de engenharia Galvão Amorim", role: "Obra do One Haus · Altiplano",
+    long: "Visita guiada ao canteiro do One Haus, com explicação das etapas da obra, padrões construtivos e acabamentos. Ideal para responder com segurança às perguntas técnicas dos clientes.",
+    program: [{ time: "8h30", title: "Café de boas-vindas" }, { time: "9h", title: "Visita guiada ao canteiro" }, { time: "10h30", title: "Perguntas técnicas" }] },
+  "e-005": { speakerLabel: "Anfitriões", speaker: "Diretoria Galvão Amorim", role: "Encontro exclusivo com parceiros",
+    long: "Um jantar intimista entre Parceiros Haus e a diretoria da Galvão Amorim, com menu harmonizado e conversa sobre os próximos passos da construtora.",
+    program: [{ time: "20h", title: "Recepção" }, { time: "20h30", title: "Jantar harmonizado" }] },
+  "e-006": { speakerLabel: "Condução", speaker: "Diretoria e equipe de produto", role: "Desenvolvimento de novos empreendimentos",
+    long: "Corretores convidados contribuem com a visão de mercado na concepção dos próximos produtos da Galvão Amorim: perfil de cliente, plantas, metragens e diferenciais.",
+    program: [{ time: "15h", title: "Panorama de mercado" }, { time: "15h45", title: "Discussão dos próximos produtos" }, { time: "17h", title: "Encerramento" }] },
+};
+
 export async function getEvents(): Promise<PortalEvent[]> {
-  return EVENTS;
+  return EVENTS.map((e) => ({ ...e, ...EVENT_EXTRA[e.id] }));
 }
 
 export async function getDevelopments(): Promise<Development[]> {
@@ -351,6 +384,15 @@ const MONTHS = ["Jan", "Fev", "Mar", "Abr", "Mai", "Jun", "Jul", "Ago", "Set", "
 export function formatDate(iso: string) {
   const [y, m, d] = iso.split("-");
   return `${d}/${m}/${y}`;
+}
+
+const MONTHS_LONG = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
+
+/** "2027-05-06" → "Quinta-feira, 6 de maio de 2027" */
+export function dateLong(iso: string) {
+  const [y, m, d] = iso.split("-").map(Number);
+  const wd = new Date(Date.UTC(y, m - 1, d)).toLocaleDateString("pt-BR", { weekday: "long", timeZone: "UTC" });
+  return `${wd.charAt(0).toUpperCase()}${wd.slice(1)}, ${d} de ${MONTHS_LONG[m - 1]} de ${y}`;
 }
 
 /** "2027-04-24" → { day: "24", month: "Abr", weekday: "sábado" } */
@@ -376,8 +418,11 @@ export const CAT_LABEL: Record<CatCategory, string> = {
   relogios: "Relógios", bolsas: "Bolsas", acessorios: "Acessórios & calçados", tecnologia: "Tecnologia",
   viagem: "Viagem", casa: "Casa & mesa", beleza: "Beleza", escrita: "Escrita",
 };
+export type ProductIconKey = "watch" | "bag" | "phone" | "laptop" | "suitcase" | "plane" | "hotel" | "pen" | "perfume" | "plate" | "belt" | "sandal";
+export type VariantGroup = { label: string; options: string[] };
 export type CatalogItem = {
   id: string; brand: string; name: string; points: number; category: CatCategory; limited?: boolean;
+  desc: string; icon: ProductIconKey; variants?: VariantGroup[];
   /** Página do item no site oficial da marca. */
   url?: string;
 };
@@ -385,41 +430,80 @@ export type CatalogItem = {
 /** Foto do item: salve em public/wishlist/<id>.jpg. Enquanto não existir, o cartão mostra um ícone. */
 export const catalogImage = (id: string) => `/wishlist/${id}.jpg`;
 
-const c = (id: string, brand: string, name: string, points: number, category: CatCategory, limited = false, url?: string): CatalogItem =>
-  ({ id, brand, name, points, category, limited, url });
+const CATALOG_URL: Record<string, string> = {
+  "tb-parfum": "https://www.taniabulhoes.com.br/cha-branco-eau-de-parfum-80ml/p",
+  "tb-pratos": "https://www.taniabulhoes.com.br/casa/mesa/pratos/sets-de-pratos",
+  "tb-kit": "https://www.taniabulhoes.com.br/perfumes/kits-presenteaveis",
+  "tb-difusor": "https://www.taniabulhoes.com.br/",
+  "mb-esfero": "https://www.montblanc.com.br/caneta-esferografica-meisterstuck-classique-revestida-a-ouro-132453/p",
+  "rw-lite": "https://www.rimowa.com/br/pt/luggage/colour/green/cabin-u/82350181.html",
+  "hm-oran": "https://www.hermes.com/br/pt/product/sandalia-oran-H021056Zv01/",
+  "rw-essential": "https://www.rimowa.com/br/pt/cabin-size/",
+  "tb-oasis": "https://www.taniabulhoes.com.br/",
+  "hm-kelly18": "https://www.hermes.com/br/pt/product/cinto-kelly-18-H069853CC01/",
+  "hm-rev24": "https://www.hermes.com/br/pt/category/feminino/cintos/",
+  "mb-tinteiro": "https://www.montblanc.com.br/caneta-tinteiro-meisterstuck-legrand-revestida-a-platina-mstfplglat/p",
+  "hm-rev32": "https://www.hermes.com/br/pt/category/masculino/cintos/",
+  "hm-rev38": "https://www.hermes.com/br/pt/category/masculino/cintos/",
+  "hotel-fds": "https://www.rosewoodhotels.com/pt/sao-paulo",
+  "rw-original": "https://www.rimowa.com/br/pt/toda-malas/",
+  "rimowa-classic": "https://www.rimowa.com/br/pt/prata/",
+  "macbook-air": "https://www.apple.com/br/shop/buy-mac/macbook-air",
+  "sl-loulou-mini": "https://www.ysl.com/pt-br/pr/loulou-mini-em-couro-de-cordeiro-860628AAEAX2357.html",
+  "ip18-promax": "https://www.apple.com/br/shop/buy-iphone/iphone-18-pro",
+  "hm-oran-esp": "https://www.hermes.com/br/pt/product/sandalia-oran-H091083ZvRC/",
+  "sl-kate": "https://www.ysl.com/pt-br/pr/nova-bolsa-pequena-kate-em-couro-grain-de-poudre-851504AAGBE1000.html",
+  "sl-loulou": "https://www.ysl.com/pt-br/pr/loulou-pequena-em-couro-de-cordeiro-matelasse-871618AAE4Y1000.html",
+  "ip-duo": "https://www.apple.com/br/shop/buy-iphone/iphone-duo",
+  "mbp14": "https://www.apple.com/br/shop/buy-mac/macbook-pro",
+  "aerea-exec": "https://www.latamairlines.com/br/pt",
+  "rx-28": "https://www.rolex.com/pt-br/watches/oyster-perpetual/all-models",
+  "rx-31": "https://www.rolex.com/pt-br/watches/oyster-perpetual/all-models",
+  "rx-36": "https://www.rolex.com/pt-br/watches/oyster-perpetual/all-models",
+  "rx-41": "https://www.rolex.com/pt-br/watches/oyster-perpetual/all-models"
+};
 
-/** Catálogo oficial da Wishlist GA (planilha da Galvão Amorim, 30 itens). Pontos = valor estimado do prêmio. */
+const COR_SANDALIA: VariantGroup = { label: "Cor", options: ["Gold", "Noir", "Blanc"] };
+const TAM_SANDALIA: VariantGroup = { label: "Tamanho", options: ["35", "36", "37", "38", "39", "40"] };
+const TAM_CINTO_F: VariantGroup = { label: "Tamanho", options: ["70", "75", "80", "85", "90"] };
+const TAM_CINTO_M: VariantGroup = { label: "Tamanho", options: ["85", "90", "95", "100", "105", "110"] };
+
+const c = (
+  id: string, brand: string, name: string, points: number, category: CatCategory, icon: ProductIconKey, desc: string,
+  opts: { limited?: boolean; variants?: VariantGroup[] } = {},
+): CatalogItem => ({ id, brand, name, points, category, icon, desc, url: CATALOG_URL[id], ...opts });
+
 const CATALOG: CatalogItem[] = [
-  c("tb-parfum", "Tania Bulhões", "Chá Branco Eau de Parfum 80ml com Notas Cítricas e Frasco Autoral", 550, "beleza", false, "https://www.taniabulhoes.com.br/cha-branco-eau-de-parfum-80ml/p"),
-  c("tb-pratos", "Tania Bulhões", "Set Pratos de Sobremesa Borboleta em Porcelana Pintada à Mão (3 peças)", 680, "casa", false, "https://www.taniabulhoes.com.br/casa/mesa/pratos/sets-de-pratos"),
-  c("tb-kit", "Tania Bulhões", "Kit Hidratante & Sabonete Perfumado Chá Branco 150g com Caixa Especial", 730, "beleza", false, "https://www.taniabulhoes.com.br/perfumes/kits-presenteaveis"),
-  c("tb-difusor", "Tania Bulhões", "Difusor de Ambiente Porcelana Chá Branco (290ml)", 1150, "casa", false, "https://www.taniabulhoes.com.br/"),
-  c("mb-esfero", "Montblanc", "Caneta Esferográfica Meisterstück Classique Revestida a Ouro", 3825, "escrita", false, "https://www.montblanc.com.br/caneta-esferografica-meisterstuck-classique-revestida-a-ouro-132453/p"),
-  c("rw-lite", "Rimowa", "Mala de Bordo Essential Lite Cabin U (Verde Jade / Preta)", 4850, "viagem", false, "https://www.rimowa.com/br/pt/luggage/colour/green/cabin-u/82350181.html"),
-  c("hm-oran", "Hermès", "Sandália Feminina Oran Couro Bezerro Box (Gold / Noir / Blanc)", 6200, "acessorios", false, "https://www.hermes.com/br/pt/product/sandalia-oran-H021056Zv01/"),
-  c("rw-essential", "Rimowa", "Mala de Bordo Essential Cabin Policarbonato Alta Resistência", 6300, "viagem", false, "https://www.rimowa.com/br/pt/cabin-size/"),
-  c("tb-oasis", "Tania Bulhões", "Aparelho de Jantar Oásis em Porcelana 18 Peças", 6360, "casa", false, "https://www.taniabulhoes.com.br/"),
-  c("hm-kelly18", "Hermès", "Cinto Feminino Kelly 18 em Couro Epsom Fivela Ouro/Paládio", 6800, "acessorios", false, "https://www.hermes.com/br/pt/product/cinto-kelly-18-H069853CC01/"),
-  c("hm-rev24", "Hermès", "Cinto Feminino Reversível Couro 24 mm com Fivela Parade", 7075, "acessorios", false, "https://www.hermes.com/br/pt/category/feminino/cintos/"),
-  c("mb-tinteiro", "Montblanc", "Caneta Tinteiro Meisterstück LeGrand Revestida a Platina", 7400, "escrita", false, "https://www.montblanc.com.br/caneta-tinteiro-meisterstuck-legrand-revestida-a-platina-mstfplglat/p"),
-  c("hm-rev32", "Hermès", "Cinto Masculino Reversível Couro 32 mm com Fivela H Guillochée", 7700, "acessorios", false, "https://www.hermes.com/br/pt/category/masculino/cintos/"),
-  c("hm-rev38", "Hermès", "Cinto Masculino Reversível Couro 38 mm com Fivela H Jumping", 8900, "acessorios", false, "https://www.hermes.com/br/pt/category/masculino/cintos/"),
-  c("hotel-fds", "Rosewood São Paulo", "02 Diárias Fim de Semana Casal/Acompanhante em Suíte com Café da Manhã", 9800, "viagem", true, "https://www.rosewoodhotels.com/pt/sao-paulo"),
-  c("rw-original", "Rimowa", "Mala de Bordo Original Cabin em Alumínio Anodizado Icônico", 9850, "viagem", false, "https://www.rimowa.com/br/pt/toda-malas/"),
-  c("rimowa-classic", "Rimowa", "Mala de Bordo Classic Cabin em Alumínio e Alças de Couro Feitas à Mão", 10500, "viagem", false, "https://www.rimowa.com/br/pt/prata/"),
-  c("macbook-air", "Apple", "MacBook Air 13 pol. Chip Apple Silicon (16GB RAM, 512GB SSD)", 12499, "tecnologia", false, "https://www.apple.com/br/shop/buy-mac/macbook-air"),
-  c("sl-loulou-mini", "Saint Laurent", "Bolsa YSL Loulou Mini em Couro de Cordeiro Matelassê", 14000, "bolsas", false, "https://www.ysl.com/pt-br/pr/loulou-mini-em-couro-de-cordeiro-860628AAEAX2357.html"),
-  c("ip18-promax", "Apple", "iPhone 18 Pro Max 512GB Titânio com Tela 6,9 pol. e Apple Intelligence", 14499, "tecnologia", false, "https://www.apple.com/br/shop/buy-iphone/iphone-18-pro"),
-  c("hm-oran-esp", "Hermès", "Sandália Feminina Oran em Couro Texturizado / Nobre Especial", 15000, "acessorios", false, "https://www.hermes.com/br/pt/product/sandalia-oran-H091083ZvRC/"),
-  c("sl-kate", "Saint Laurent", "Bolsa YSL Kate Pequena em Couro Grain de Poudre com Monograma Dourado", 15990, "bolsas", false, "https://www.ysl.com/pt-br/pr/nova-bolsa-pequena-kate-em-couro-grain-de-poudre-851504AAGBE1000.html"),
-  c("sl-loulou", "Saint Laurent", "Bolsa YSL Loulou Pequena em Couro de Cordeiro Matelassê", 16900, "bolsas", false, "https://www.ysl.com/pt-br/pr/loulou-pequena-em-couro-de-cordeiro-matelasse-871618AAE4Y1000.html"),
-  c("ip-duo", "Apple", "iPhone Duo 512GB Dobrável (Tela 7,6 pol. Dobrável Super Retina XDR)", 23499, "tecnologia", false, "https://www.apple.com/br/shop/buy-iphone/iphone-duo"),
-  c("mbp14", "Apple", "MacBook Pro 14 pol. Chip Apple Silicon Pro Tela Liquid Retina XDR", 23699, "tecnologia", false, "https://www.apple.com/br/shop/buy-mac/macbook-pro"),
-  c("aerea-exec", "Companhia aérea parceira", "Passagem Aérea Executiva Internacional EUA/Europa (Ida e Volta - Limite R$ 40 mil)", 40000, "viagem", true, "https://www.latamairlines.com/br/pt"),
-  c("rx-28", "Rolex", "Relógio Rolex Oyster Perpetual 28 mm Feminino em Aço Oystersteel", 52100, "relogios", false, "https://www.rolex.com/pt-br/watches/oyster-perpetual/all-models"),
-  c("rx-31", "Rolex", "Relógio Rolex Oyster Perpetual 31 mm Feminino em Aço Oystersteel", 53100, "relogios", false, "https://www.rolex.com/pt-br/watches/oyster-perpetual/all-models"),
-  c("rx-36", "Rolex", "Relógio Rolex Oyster Perpetual 36 mm Masculino/Unissex em Aço Oystersteel", 56800, "relogios", false, "https://www.rolex.com/pt-br/watches/oyster-perpetual/all-models"),
-  c("rx-41", "Rolex", "Relógio Rolex Oyster Perpetual 41 mm Masculino em Aço Oystersteel", 59600, "relogios", false, "https://www.rolex.com/pt-br/watches/oyster-perpetual/all-models"),
+  c("tb-parfum", "Tania Bulhões", "Eau de Parfum Chá Branco 80 ml", 550, "beleza", "perfume", "Fragrância com notas cítricas em frasco autoral."),
+  c("tb-pratos", "Tania Bulhões", "Set de pratos de sobremesa Borboleta", 680, "casa", "plate", "Três pratos em porcelana pintada à mão."),
+  c("tb-kit", "Tania Bulhões", "Kit hidratante e sabonete Chá Branco", 730, "beleza", "perfume", "Sabonete perfumado de 150 g e hidratante em caixa especial."),
+  c("tb-difusor", "Tania Bulhões", "Difusor de ambiente Chá Branco 290 ml", 1150, "casa", "perfume", "Difusor em porcelana com a fragrância Chá Branco."),
+  c("mb-esfero", "Montblanc", "Caneta esferográfica Meisterstück Classique", 3825, "escrita", "pen", "Clássico da Montblanc com acabamento revestido a ouro."),
+  c("rw-lite", "Rimowa", "Mala de bordo Essential Lite Cabin U", 4850, "viagem", "suitcase", "Mala de bordo ultraleve em policarbonato.", { variants: [{ label: "Cor", options: ["Verde Jade", "Preta"] }] }),
+  c("hm-oran", "Hermès", "Sandália feminina Oran em couro Box", 6200, "acessorios", "sandal", "A icônica Oran em couro de bezerro Box.", { variants: [COR_SANDALIA, TAM_SANDALIA] }),
+  c("rw-essential", "Rimowa", "Mala de bordo Essential Cabin", 6300, "viagem", "suitcase", "Policarbonato de alta resistência, tamanho cabine."),
+  c("tb-oasis", "Tania Bulhões", "Aparelho de jantar Oásis", 6360, "casa", "plate", "Aparelho de jantar em porcelana com 18 peças."),
+  c("hm-kelly18", "Hermès", "Cinto feminino Kelly 18", 6800, "acessorios", "belt", "Couro Epsom com fivela em ouro ou paládio.", { variants: [TAM_CINTO_F] }),
+  c("hm-rev24", "Hermès", "Cinto feminino reversível 24 mm", 7075, "acessorios", "belt", "Couro reversível com fivela Parade.", { variants: [TAM_CINTO_F] }),
+  c("mb-tinteiro", "Montblanc", "Caneta tinteiro Meisterstück LeGrand", 7400, "escrita", "pen", "Caneta tinteiro com acabamento revestido a platina."),
+  c("hm-rev32", "Hermès", "Cinto masculino reversível 32 mm", 7700, "acessorios", "belt", "Couro reversível com fivela H Guillochée.", { variants: [TAM_CINTO_M] }),
+  c("hm-rev38", "Hermès", "Cinto masculino reversível 38 mm", 8900, "acessorios", "belt", "Couro reversível com fivela H Jumping.", { variants: [TAM_CINTO_M] }),
+  c("hotel-fds", "Rosewood São Paulo", "Fim de semana para dois", 9800, "viagem", "hotel", "Duas diárias em suíte para casal ou acompanhante, com café da manhã.", { limited: true }),
+  c("rw-original", "Rimowa", "Mala de bordo Original Cabin", 9850, "viagem", "suitcase", "A mala icônica em alumínio anodizado."),
+  c("rimowa-classic", "Rimowa", "Mala de bordo Classic Cabin", 10500, "viagem", "suitcase", "Alumínio com alças de couro feitas à mão."),
+  c("macbook-air", "Apple", 'MacBook Air 13”', 12499, "tecnologia", "laptop", "Chip Apple Silicon, 16 GB de memória e 512 GB de armazenamento."),
+  c("sl-loulou-mini", "Saint Laurent", "Bolsa Loulou Mini", 14000, "bolsas", "bag", "Couro de cordeiro matelassê."),
+  c("ip18-promax", "Apple", "iPhone 18 Pro Max 512 GB", 14499, "tecnologia", "phone", "Titânio, tela de 6,9” e Apple Intelligence."),
+  c("hm-oran-esp", "Hermès", "Sandália feminina Oran em couro especial", 15000, "acessorios", "sandal", "A Oran em couro texturizado nobre.", { variants: [TAM_SANDALIA] }),
+  c("sl-kate", "Saint Laurent", "Bolsa Kate pequena", 15990, "bolsas", "bag", "Couro grain de poudre com monograma dourado."),
+  c("sl-loulou", "Saint Laurent", "Bolsa Loulou pequena", 16900, "bolsas", "bag", "Couro de cordeiro matelassê."),
+  c("ip-duo", "Apple", "iPhone Duo 512 GB", 23499, "tecnologia", "phone", "iPhone dobrável com tela Super Retina XDR de 7,6”."),
+  c("mbp14", "Apple", 'MacBook Pro 14”', 23699, "tecnologia", "laptop", "Chip Apple Silicon Pro e tela Liquid Retina XDR."),
+  c("aerea-exec", "Companhia aérea parceira", "Passagem executiva internacional", 40000, "viagem", "plane", "Ida e volta para EUA ou Europa, até 40.000 pts.", { limited: true }),
+  c("rx-28", "Rolex", "Oyster Perpetual 28 mm", 52100, "relogios", "watch", "Feminino, em aço Oystersteel."),
+  c("rx-31", "Rolex", "Oyster Perpetual 31 mm", 53100, "relogios", "watch", "Feminino, em aço Oystersteel."),
+  c("rx-36", "Rolex", "Oyster Perpetual 36 mm", 56800, "relogios", "watch", "Masculino ou unissex, em aço Oystersteel."),
+  c("rx-41", "Rolex", "Oyster Perpetual 41 mm", 59600, "relogios", "watch", "Masculino, em aço Oystersteel."),
 ];
 
 export type StatementStatus = "pendente" | "creditado" | "debitado";
@@ -429,13 +513,22 @@ const STATEMENT: StatementRow[] = [];
 export type Redemption = {
   id: string; code: string; date: string; brand: string; name: string; variant: string;
   points: number; stage: 1 | 2 | 3 | 4; deliveredAt?: string; note: string;
+  icon?: ProductIconKey;
+  /** Prazo de entrega (ISO). */
+  due?: string;
+  postDone?: boolean;
 };
 const REDEMPTIONS: Redemption[] = [];
 
 const RANKING = [
   "Ana Beatriz Coutinho", "Rafael Medeiros", "Juliana Falcão", "Thiago Brandão", "Camila Nóbrega",
   "Eduardo Vilar", "Bruno Lino", "Marina Cavalcanti", "Pedro Ramalho", "Larissa Quirino",
+  "Gustavo Lacerda", "Renata Albuquerque", "Diego Montenegro", "Patrícia Wanderley", "Marcelo Dantas",
+  "Fernanda Toscano", "Lucas Gadelha", "Beatriz Maia", "André Cunha Lima", "Carolina Figueiredo",
+  "Rodrigo Batista", "Isabela Pessoa", "Vinícius Araújo", "Natália Brito",
 ];
+/** Posições que cada corretor subiu (+) ou desceu (−) desde a última atualização. */
+const RANK_MOVES = [0, 1, -1, 2, 0, -2, 2, -1, 1, 0, 3, -2, 0, 1, -1, 0, 2, -3, 0, 1, -1, 0, 0, -1];
 
 export const STAGES = ["Solicitado", "Aprovado", "Em compra", "Entregue"] as const;
 
@@ -444,7 +537,7 @@ export async function getStatement() { return STATEMENT; }
 export async function getRedemptions() { return REDEMPTIONS; }
 export async function getRanking() {
   return RANKING.map((name, i) => ({
-    pos: i + 1, name, me: name === ME.name,
+    pos: i + 1, name, me: name === ME.name, move: RANK_MOVES[i] ?? 0,
     initials: name.split(" ").filter((_, k, a) => k === 0 || k === a.length - 1).map((w) => w[0]).join(""),
   }));
 }
@@ -452,6 +545,6 @@ export async function getPointsSummary() {
   const credited = STATEMENT.filter((r) => r.status === "creditado").reduce((s, r) => s + r.points, 0);
   const pending = STATEMENT.filter((r) => r.status === "pendente").reduce((s, r) => s + r.points, 0);
   const redeemed = -STATEMENT.filter((r) => r.status === "debitado").reduce((s, r) => s + r.points, 0);
-  return { available: ME.balance, pending, accumulated: credited + pending, redeemed };
+  return { available: ME.balance, pending, accumulated: credited, redeemed };
 }
 export const nf = (n: number) => n.toLocaleString("pt-BR");

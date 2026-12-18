@@ -1,154 +1,181 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
-import { CAT_LABEL, catalogImage, nf, type CatCategory, type CatalogItem } from "@/lib/conexao";
-import type { Tier } from "@/lib/tier-shared";
+import Link from "next/link";
+import { useMemo, useState } from "react";
+import { CAT_LABEL, nf, type CatCategory, type CatalogItem } from "@/lib/conexao";
+import { ProductPhoto } from "@/components/product-photo";
+import { usePortal } from "@/components/portal-state";
 
-const CAT_ICON: Record<CatCategory, React.ReactNode> = {
-  beleza: <><rect x="7" y="9" width="10" height="12" rx="1.5" /><path d="M10 9V6h4v3M9 4h6M7 15h10" /></>,
-  casa: <><circle cx="12" cy="12" r="8" /><circle cx="12" cy="12" r="5" /><path d="M10 11.5c.8 1 3.2 1 4 0" /></>,
-  viagem: <><path d="M12 3c.8 0 1.3.7 1.3 1.6V9l7 4v2l-7-2v4.5l2.2 1.6V21L12 20l-3.5 1v-1.9l2.2-1.6V13l-7 2v-2l7-4V4.6C10.7 3.7 11.2 3 12 3z" /></>,
-  tecnologia: <><rect x="5" y="5" width="14" height="10" rx="1" /><path d="M3 18h18" /></>,
-  relogios: <><circle cx="12" cy="12" r="5" /><path d="M9 7V3h6v4M9 17v4h6v-4M12 10v2.2l1.5 1" /></>,
-  bolsas: <><path d="M5 9h14l-1 11H6z" /><path d="M9 9a3 3 0 0 1 6 0" /></>,
-  acessorios: <><path d="M3 16c4 0 7-3 9-7l3 3c1.5 1.5 3.5 2 6 2v3H3z" /></>,
-  escrita: <><path d="M15 4l5 5L9 20H4v-5z" /><path d="M13 6l5 5" /></>,
-};
+function Heart({ on }: { on: boolean }) {
+  return (
+    <svg viewBox="0 0 24 24" className={`size-[18px] ${on ? "text-brand" : "text-ink"}`} fill={on ? "currentColor" : "none"} stroke="currentColor" strokeWidth={1.5} aria-hidden>
+      <path d="M20.8 5.6a5 5 0 0 0-7.1 0L12 7.3l-1.7-1.7a5 5 0 0 0-7.1 7.1L12 21.5l8.8-8.8a5 5 0 0 0 0-7.1z" />
+    </svg>
+  );
+}
 
-export function WishlistGrid({ items, balance, tier }: { items: CatalogItem[]; balance: number; tier: Tier }) {
-  const [tab, setTab] = useState<"catalogo" | "wish">("catalogo");
+export function WishlistGrid({ items }: { items: CatalogItem[] }) {
+  const { haus, balance, pending, isFav, toggleFav, favs, need, canAfford } = usePortal();
+  const [tab, setTab] = useState<"catalogo" | "minha">("catalogo");
   const [cat, setCat] = useState<CatCategory | "todos">("todos");
   const [fit, setFit] = useState(false);
-  const [low, setLow] = useState(false);
-  const [wish, setWish] = useState<string[]>(["rimowa-classic", "macbook-air"]);
-  const ga = tier === "ga";
-  // Fotos: só tentamos carregar depois de abrir a página, para detectar com segurança as que ainda não existem.
-  const [mounted, setMounted] = useState(false);
-  const [noPhoto, setNoPhoto] = useState<string[]>([]);
-  useEffect(() => setMounted(true), []);
+  const [asc, setAsc] = useState(true);
 
   const cats = Object.keys(CAT_LABEL) as CatCategory[];
   const shown = useMemo(() => {
     let l = items;
-    if (tab === "wish") l = l.filter((i) => wish.includes(i.id));
     if (cat !== "todos") l = l.filter((i) => i.category === cat);
-    if (fit) l = l.filter((i) => i.points <= balance);
-    return [...l].sort((a, b) => (low ? a.points - b.points : 0));
-  }, [items, tab, cat, fit, low, wish, balance]);
+    if (fit) l = l.filter((i) => canAfford(i));
+    return [...l].sort((a, b) => (asc ? a.points - b.points : b.points - a.points));
+  }, [items, cat, fit, asc, canAfford]);
 
-  const toggle = (id: string) => setWish((w) => (w.includes(id) ? w.filter((x) => x !== id) : [...w, id]));
+  const mine = useMemo(
+    () => items.filter((i) => favs.includes(i.id)).sort((a, b) => need(a) - need(b)),
+    [items, favs, need],
+  );
 
   return (
     <>
-      <header className="mb-6">
-        <h1 className="h-page mb-3">Wishlist GA</h1>
-        <p className="max-w-[62ch] text-sm font-light leading-relaxed text-muted">
+      <header className="mb-6 max-w-[62ch]">
+        <h1 className="h-page mb-2.5">Wishlist GA</h1>
+        <p className="text-[15px] font-light leading-relaxed text-muted">
           Curadoria de marcas e experiências exclusivas. Favorite os itens desejados e resgate com seus pontos.
         </p>
       </header>
 
-      {ga && (
-        <div className="card mb-6 flex items-start gap-3 px-5 py-4 text-[13px] font-light">
-          <svg viewBox="0 0 24 24" className="mt-0.5 size-4 shrink-0 text-muted" fill="none" stroke="currentColor" strokeWidth={1.3} aria-hidden>
-            <path d="M3 10.5L12 3l9 7.5" /><path d="M5.5 9.5V21h13V9.5" />
-          </svg>
-          <p>
-            Monte sua wishlist à vontade. Os resgates são exclusivos para <b className="font-semibold">Parceiros Haus</b>, e a sua
-            primeira venda Galvão Amorim já começa a pontuar.
-          </p>
+      {!haus && (
+        <div className="card mb-5 flex items-center gap-3.5 bg-surface-2/40 px-5 py-4 text-sm leading-relaxed">
+          <svg viewBox="0 0 24 24" className="size-[18px] shrink-0 text-brand" fill="none" stroke="currentColor" strokeWidth={1.4} aria-hidden><path d="M3 10.5L12 3l9 7.5" /><path d="M5.5 9.5V21h13V9.5" /></svg>
+          <div>
+            Monte sua wishlist à vontade. Os resgates são exclusivos para <b className="font-semibold">Parceiros Haus</b>, e a sua primeira
+            venda Galvão Amorim já começa a pontuar.
+          </div>
         </div>
       )}
 
-      <div className="mb-5 flex gap-7 border-b border-line">
-        {([["catalogo", `Catálogo · ${items.length} itens`], ["wish", `Minha wishlist · ${wish.length}`]] as const).map(([k, l]) => (
-          <button key={k} type="button" onClick={() => setTab(k)}
-            className={`-mb-px border-b-2 pb-3 text-sm ${tab === k ? "border-ink font-medium" : "border-transparent font-light text-muted hover:text-ink"}`}>
+      <div role="tablist" aria-label="Wishlist" className="mb-5 flex gap-7 overflow-x-auto border-b border-line">
+        {([["catalogo", `Catálogo · ${items.length} itens`], ["minha", `Minha wishlist · ${favs.length}`]] as const).map(([k, l]) => (
+          <button key={k} role="tab" aria-selected={tab === k} type="button" onClick={() => setTab(k)}
+            className={`-mb-px min-h-11 shrink-0 border-b-2 px-0.5 text-sm ${tab === k ? "border-ink font-bold text-ink" : "border-transparent font-medium text-muted"}`}>
             {l}
           </button>
         ))}
       </div>
 
-      <div className="mb-4 flex flex-wrap gap-2">
-        <button type="button" onClick={() => setCat("todos")} className={`chip ${cat === "todos" ? "chip-on" : ""}`}>Todos · {items.length}</button>
-        {cats.map((k) => (
-          <button key={k} type="button" onClick={() => setCat(k)} className={`chip ${cat === k ? "chip-on" : ""}`}>
-            {CAT_LABEL[k]} · {items.filter((i) => i.category === k).length}
-          </button>
-        ))}
-      </div>
-      <div className="mb-6 flex flex-wrap gap-2">
-        {!ga && <button type="button" onClick={() => setFit(!fit)} className={`chip ${fit ? "chip-on" : ""}`}>Cabe no meu saldo</button>}
-        <button type="button" onClick={() => setLow(!low)} className={`chip ${low ? "chip-on" : ""}`}>Menor pontuação primeiro</button>
-      </div>
+      {tab === "catalogo" && (
+        <>
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-2.5">
+            <div role="group" aria-label="Categorias" className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 md:mx-0 md:flex-wrap md:overflow-visible md:px-0 md:pb-0">
+              <button type="button" onClick={() => setCat("todos")} className={`chip shrink-0 ${cat === "todos" ? "chip-on" : ""}`}>Todos <span className="opacity-70">· {items.length}</span></button>
+              {cats.map((k) => (
+                <button key={k} type="button" onClick={() => setCat(k)} className={`chip shrink-0 ${cat === k ? "chip-on" : ""}`}>
+                  {CAT_LABEL[k]} <span className="opacity-70">· {items.filter((i) => i.category === k).length}</span>
+                </button>
+              ))}
+            </div>
+            <div className="flex flex-wrap gap-2">
+              <button type="button" onClick={() => setFit(!fit)} aria-pressed={fit} className={`chip ${fit ? "chip-on" : ""}`}>Cabe no meu saldo</button>
+              <button type="button" onClick={() => setAsc(!asc)} className="chip">{asc ? "Menor pontuação primeiro" : "Maior pontuação primeiro"}</button>
+            </div>
+          </div>
 
-      <p className="mb-4 text-xs font-light text-muted">{shown.length} itens</p>
+          <p className="mb-4 text-[13px] text-muted">{shown.length} {shown.length === 1 ? "item" : "itens"}{fit ? " cabem no seu saldo" : ""}</p>
 
-      {shown.length === 0 && (
-        <div className="card p-10 text-center text-sm font-light text-muted">Nenhum item aqui ainda. Toque no coração para guardar.</div>
+          <div className="grid grid-cols-2 gap-2.5 md:grid-cols-[repeat(auto-fill,minmax(230px,1fr))] md:gap-4">
+            {shown.map((i) => {
+              const ok = canAfford(i);
+              const fav = isFav(i.id);
+              return (
+                <div key={i.id} className="card relative flex flex-col transition hover:border-brand">
+                  <Link href={`/portal/catalogo/${i.id}`} className="flex h-full flex-col text-left">
+                    <div className="grid h-32 place-items-center overflow-hidden bg-surface-2 text-muted md:h-[190px]">
+                      <ProductPhoto item={i} iconClass="size-14 md:size-[72px]" />
+                    </div>
+                    <div className="flex flex-1 flex-col gap-1.5 px-3 pb-3.5 pt-3 md:px-[18px] md:pb-5 md:pt-[18px]">
+                      <div className="kicker">{i.brand}</div>
+                      <div className="text-[15px] font-semibold leading-snug">{i.name}</div>
+                      {i.limited && (
+                        <div className="self-start border border-brand px-2 py-1 text-[11px] font-bold uppercase tracking-[0.08em] text-brand">Valor-limite</div>
+                      )}
+                      <div className="mt-auto flex flex-wrap items-baseline justify-between gap-2 pt-2.5">
+                        <div className="text-[17px] font-bold">{nf(i.points)} <span className="text-xs font-semibold">pts</span></div>
+                        <div className={!haus ? "text-[11px] font-bold uppercase tracking-[0.06em] text-muted" : ok ? "text-xs font-bold text-brand" : "text-xs text-muted"}>
+                          {!haus ? "Parceiro Haus" : ok ? "Disponível" : `Faltam ${nf(need(i) - balance)}`}
+                        </div>
+                      </div>
+                    </div>
+                  </Link>
+                  <button type="button" onClick={() => toggleFav(i.id)} aria-pressed={fav}
+                    aria-label={fav ? "Remover da wishlist" : "Adicionar à wishlist"}
+                    className="absolute right-3 top-3 grid size-11 place-items-center rounded-full border border-line bg-surface">
+                    <Heart on={fav} />
+                  </button>
+                </div>
+              );
+            })}
+          </div>
+          <p className="mt-4 text-xs leading-relaxed text-muted">
+            Imagens e descrições ilustrativas: cor, modelo e versão podem variar conforme a disponibilidade no mercado. Os pontos não têm valor monetário e não podem ser convertidos em dinheiro.
+          </p>
+        </>
       )}
 
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        {shown.map((i) => {
-          const ok = i.points <= balance;
-          const liked = wish.includes(i.id);
-          return (
-            <article key={i.id} className="card flex flex-col">
-              <div className="relative grid aspect-square w-full place-items-center overflow-hidden bg-tile text-ink/70">
-                {mounted && !noPhoto.includes(i.id) ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img
-                    src={catalogImage(i.id)}
-                    alt={`${i.brand} · ${i.name}`}
-                    loading="lazy"
-                    onError={() => setNoPhoto((l) => [...l, i.id])}
-                    className="h-full w-full object-cover"
-                  />
-                ) : (
-                  <svg viewBox="0 0 24 24" className="size-12" fill="none" stroke="currentColor" strokeWidth={0.8} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-                    {CAT_ICON[i.category]}
-                  </svg>
-                )}
-                <button type="button" onClick={() => toggle(i.id)} aria-pressed={liked} aria-label={liked ? "Tirar da wishlist" : "Guardar na wishlist"}
-                  className="absolute right-3 top-3 grid size-9 place-items-center rounded-full bg-surface shadow-sm">
-                  <svg viewBox="0 0 24 24" className={`size-4 ${liked ? "text-brand" : ""}`} fill={liked ? "currentColor" : "none"} stroke="currentColor" strokeWidth={1.4}>
-                    <path d="M12 20s-7-4.5-7-10a4 4 0 017-2.6A4 4 0 0119 10c0 5.5-7 10-7 10z" />
-                  </svg>
-                </button>
+      {tab === "minha" && (
+        <>
+          <section className="mb-5 grid grid-cols-2 gap-4 xl:grid-cols-4">
+            {([
+              ["Itens na wishlist", String(mine.length), false],
+              ["Prontos para resgate", String(mine.filter((i) => canAfford(i)).length), true],
+              ["Seu saldo", nf(balance), false],
+              ["Soma da wishlist", nf(mine.reduce((a, i) => a + i.points, 0)), false],
+            ] as const).map(([l, v, brand]) => (
+              <div key={l} className="card px-5 py-5">
+                <div className="kicker">{l}</div>
+                <div className={`figure mt-2 text-[32px] leading-none ${brand ? "text-brand" : ""}`}>{v}</div>
               </div>
-              <div className="flex flex-1 flex-col p-4">
-                <div className="kicker">{i.brand}</div>
-                <h2 className="mt-1.5 text-sm">{i.name}</h2>
-                {i.url && (
-                  <a href={i.url} target="_blank" rel="noopener noreferrer" className="mt-2 self-start text-[11px] font-light text-muted underline underline-offset-4 hover:text-ink">
-                    Ver no site oficial ↗
-                  </a>
-                )}
-                {i.limited && (
-                  <span className="mt-2 self-start border border-brand px-2 py-0.5 text-[9px] font-semibold uppercase tracking-[0.14em] text-brand">
-                    Valor-limite
-                  </span>
-                )}
-                <div className="mt-auto flex items-baseline justify-between gap-2 pt-5">
-                  <div><span className="text-lg font-medium">{nf(i.points)}</span> <span className="text-xs text-muted">pts</span></div>
-                  {ga ? (
-                    <span className="text-[9px] font-semibold uppercase tracking-[0.14em] text-ink/70">Parceiro Haus</span>
-                  ) : (
-                    <span className={`text-xs font-light ${ok ? "text-muted" : "text-brand"}`}>
-                      {ok ? "Disponível" : `Faltam ${nf(i.points - balance)} pts`}
-                    </span>
-                  )}
-                </div>
-                {!ga && ok && <button type="button" className="btn mt-4 w-full">Resgatar</button>}
-              </div>
-            </article>
-          );
-        })}
-      </div>
+            ))}
+          </section>
 
-      <p className="mt-8 text-[11px] font-light text-muted">
-        Imagens e descrições ilustrativas: cor, modelo e versão podem variar conforme a disponibilidade no mercado. Os pontos
-        não têm valor monetário e não podem ser convertidos em dinheiro.
-      </p>
+          {mine.length === 0 ? (
+            <section className="card flex flex-col items-center gap-3.5 p-10 text-center">
+              <h2 className="text-xl font-semibold">Sua wishlist está vazia</h2>
+              <p className="max-w-[46ch] text-[15px] leading-relaxed text-muted">Toque no coração dos itens do catálogo para montar sua lista e acompanhar quanto falta para cada um.</p>
+              <button type="button" onClick={() => setTab("catalogo")} className="btn">Explorar o catálogo</button>
+            </section>
+          ) : (
+            <section className="card">
+              {mine.map((i, n) => {
+                const pct = Math.min(100, Math.round((balance / need(i)) * 100));
+                const can = canAfford(i);
+                const reach = haus && balance + pending >= need(i);
+                return (
+                  <div key={i.id} className={`flex flex-wrap items-center gap-4 px-5 py-5 ${n > 0 ? "border-t border-line" : ""}`}>
+                    <div className="grid size-[84px] shrink-0 place-items-center overflow-hidden bg-surface-2 text-muted"><ProductPhoto item={i} iconClass="size-11" /></div>
+                    <div className="min-w-0 flex-[1_1_280px]">
+                      <div className="kicker">{i.brand}</div>
+                      <div className="mt-0.5 text-base font-semibold">{i.name}</div>
+                      <div className="mt-3 h-1 max-w-[420px] rounded bg-surface-2"><div className="h-1 rounded bg-brand" style={{ width: `${pct}%` }} /></div>
+                      <div className="mt-2 text-[13px] text-ink/75">
+                        {!haus ? "Resgate liberado quando você se tornar Parceiro Haus"
+                          : can ? "Pronto para resgate"
+                          : `Faltam ${nf(need(i) - balance)} pts${reach ? " · seus pontos pendentes cobrem a diferença" : ""}`}
+                      </div>
+                    </div>
+                    <div className="min-w-[110px] text-right"><div className="text-lg font-bold">{nf(i.points)}</div><div className="text-xs text-muted">pontos</div></div>
+                    <div className="flex gap-2">
+                      <Link href={`/portal/catalogo/${i.id}`} className="btn">{can ? "Resgatar" : "Ver item"}</Link>
+                      <button type="button" onClick={() => toggleFav(i.id)} aria-label="Remover da wishlist" className="grid size-11 place-items-center rounded-full border border-line bg-surface">
+                        <svg viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth={1.6} aria-hidden><path d="M6 6l12 12M18 6L6 18" /></svg>
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+            </section>
+          )}
+          <p className="mt-4 text-[13px] leading-relaxed text-muted">Itens em ordem de proximidade do resgate. Os pontos pendentes entram no saldo junto com a liberação da comissão.</p>
+        </>
+      )}
     </>
   );
 }

@@ -1,8 +1,10 @@
+import { requireSection } from "@/lib/session";
 import { SiengeSync } from "@/components/sienge-sync";
 import { PageHeader, Stat } from "@/components/ui";
 import { pool } from "@/lib/db";
 
 export default async function SiengePage() {
+  await requireSection("/admin/sienge");
   const r = await pool.query(
     `select (select count(*) from brokers where sienge_id is not null)::int as brokers,
             (select count(*) from sales where source = 'sienge')::int as sales,

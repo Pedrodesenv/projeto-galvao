@@ -2,7 +2,7 @@ import { Stat } from "@/components/ui";
 import { AdminHeader } from "@/components/admin/admin-header";
 import { CadastrosAdmin, type Signup } from "@/components/admin/cadastros-admin";
 import { pool } from "@/lib/db";
-import { requireStaff } from "@/lib/session";
+import { requireSection } from "@/lib/session";
 
 export const metadata = { title: "Cadastros · Admin" };
 
@@ -12,7 +12,7 @@ type Row = {
 };
 
 export default async function Page() {
-  const user = await requireStaff();
+  const user = await requireSection("/admin/cadastros");
   const { rows } = await pool.query<Row>(`select * from broker_signups order by created_at desc limit 300`);
   const items: Signup[] = rows.map((r) => ({
     id: r.id, name: r.full_name, cpf: r.cpf, creci: r.creci, email: r.email, phone: r.phone, agency: r.agency,

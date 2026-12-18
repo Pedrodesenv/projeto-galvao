@@ -5,12 +5,14 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
 import { SignOut } from "@/components/sign-out";
-import { adminGroups } from "@/components/admin-nav-data";
+import { adminGroups, PENDING_HREF } from "@/components/admin-nav-data";
+import { canAccess } from "@/lib/access";
 
 /** Menu do painel no celular: barra no topo com botão que abre a lista completa. */
-export function AdminMobileNav({ pending }: { pending: number }) {
+export function AdminMobileNav({ pending, role }: { pending: number; role: string }) {
   const [open, setOpen] = useState(false);
   const path = usePathname();
+  const groups = adminGroups.map((g) => ({ ...g, items: g.items.filter((i) => canAccess(role, i.href)) })).filter((g) => g.items.length > 0);
   const active = (href: string) => (href === "/admin" ? path === href : path.startsWith(href));
 
   return (
@@ -25,7 +27,7 @@ export function AdminMobileNav({ pending }: { pending: number }) {
       </header>
       {open && (
         <nav className="fixed inset-x-0 bottom-0 top-[57px] z-20 overflow-y-auto bg-bg/95 p-4 backdrop-blur">
-          {adminGroups.map((g) => (
+          {groups.map((g) => (
             <div key={g.title} className="mb-5">
               <div className="px-2 pb-2 text-[10px] font-bold uppercase tracking-[0.18em] text-muted">{g.title}</div>
               {g.items.map((i) => (
@@ -36,7 +38,7 @@ export function AdminMobileNav({ pending }: { pending: number }) {
                   className={`flex items-center justify-between rounded-lg px-3 py-3 text-sm font-medium ${active(i.href) ? "bg-brand-soft text-brand" : "text-muted"}`}
                 >
                   {i.label}
-                  {i.href === "/admin/pedidos" && pending > 0 && <span className="rounded-full bg-brand px-2 py-0.5 text-[11px] font-bold text-on-brand">{pending}</span>}
+                  {i.href === PENDING_HREF && pending > 0 && <span className="rounded-full bg-brand px-2 py-0.5 text-[11px] font-bold text-on-brand">{pending}</span>}
                 </Link>
               ))}
             </div>

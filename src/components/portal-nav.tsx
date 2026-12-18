@@ -6,6 +6,7 @@ import { useState } from "react";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { SignOut } from "@/components/sign-out";
 import { TierSwitch } from "@/components/tier-switch";
+import { usePortal } from "@/components/portal-state";
 import { COMMUNITY_URL, TIER_LABEL, type Tier } from "@/lib/tier-shared";
 
 type Item = { href: string; label: string; icon: keyof typeof ICONS; badge?: boolean };
@@ -37,7 +38,20 @@ const GROUPS: { title: string; items: Item[] }[] = [
   },
 ];
 
-const ALL = GROUPS.flatMap((g) => g.items);
+const TABS: { href: string; label: string; icon: keyof typeof ICONS; badge?: boolean }[] = [
+  { href: "/portal", label: "Início", icon: "home" },
+  { href: "/portal/catalogo", label: "Wishlist", icon: "heart" },
+  { href: "/portal/agenda", label: "Agenda", icon: "calendar" },
+  { href: "/portal/comunicados", label: "Avisos", icon: "bell", badge: true },
+];
+const MORE = [
+  { href: "/portal/extrato", label: "Extrato de pontos" },
+  { href: "/portal/resgates", label: "Meus resgates" },
+  { href: "/portal/empreendimentos", label: "Empreendimentos" },
+  { href: "/portal/ranking", label: "Ranking" },
+  { href: "/portal/regulamento", label: "Regulamento" },
+  { href: "/portal/conta", label: "Minha conta" },
+];
 
 const ICONS = {
   home: <><path d="M3 10.5L12 3l9 7.5" /><path d="M5.5 9.5V21h13V9.5" /></>,
@@ -59,19 +73,11 @@ function Icon({ name }: { name: keyof typeof ICONS }) {
   );
 }
 
-export function PortalNav({
-  name,
-  tier,
-  unread = 0,
-}: {
-  name: string;
-  tier: Tier;
-  /** Comunicados não lidos. Enquanto a tabela não existe, o layout pode passar 0. */
-  unread?: number;
-}) {
+export function PortalNav({ name, tier }: { name: string; tier: Tier }) {
+  const { unread, balance, haus } = usePortal();
   const path = usePathname();
   const [open, setOpen] = useState(false);
-  const isActive = (href: string) => (href === "/portal" ? path === href : path.startsWith(href));
+  const isActive = (href: string) => (href === "/portal" ? path === href || path.startsWith("/portal/bem-vindo") : path.startsWith(href));
   const initials = name.split(" ").map((p) => p[0]).slice(0, 2).join("");
 
   const link = (i: Item, onClick?: () => void) => (
@@ -153,67 +159,74 @@ export function PortalNav({
       </aside>
 
       {/* ---------- Celular: topo ---------- */}
-      <header className="sticky top-0 z-20 flex items-center gap-3 bg-side px-4 py-3 md:hidden">
-        <button
-          type="button"
-          onClick={() => setOpen(true)}
-          aria-label="Abrir menu"
-          className="grid size-9 shrink-0 place-items-center rounded-lg border border-side-line text-side-ink"
-        >
-          <svg viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth={1.5} strokeLinecap="round">
-            <path d="M4 7h16M4 12h16M4 17h16" />
-          </svg>
-        </button>
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/logo.png" alt="Galvão Amorim" className="h-7 w-auto" />
-        <Link href="/portal/comunicados" className="relative ml-auto grid size-9 place-items-center rounded-lg border border-side-line text-side-ink" aria-label="Comunicados">
-          <svg viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth={1.3} strokeLinecap="round" strokeLinejoin="round">
-            {ICONS.bell}
-          </svg>
-          {unread > 0 && (
-            <span className="absolute -right-1 -top-1 grid size-[17px] place-items-center rounded-full bg-brand text-[10px] font-semibold text-on-brand">
-              {unread}
-            </span>
-          )}
+      <header className="sticky top-0 z-20 flex items-center justify-between gap-3 bg-side px-4 py-2.5 text-side-ink md:hidden">
+        <div className="flex items-center gap-3">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/logo.png" alt="Galvão Amorim Construtora" className="h-7 w-auto" />
+          <div className="border-l border-side-line pl-3 text-[8px] font-semibold uppercase leading-tight tracking-[0.28em] text-brand">Conexão<br />GA</div>
+        </div>
+        <Link href="/portal/extrato" className="inline-flex min-h-11 items-center gap-2 rounded-full border border-side-line px-3.5 text-[13px] font-semibold">
+          <span className="size-1.5 rounded-full bg-brand" />
+          {haus ? `${balance.toLocaleString("pt-BR")} pts` : "Parceiro GA"}
         </Link>
       </header>
 
-      {/* ---------- Celular: gaveta ---------- */}
+      {/* ---------- Celular: barra inferior ---------- */}
+      <nav aria-label="Menu" className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-side-line bg-side px-1 pb-2.5 pt-1.5 text-side-ink md:hidden">
+        {TABS.map((t) => {
+          const on = t.href === "/portal" ? path === "/portal" || path.startsWith("/portal/bem-vindo") : path.startsWith(t.href);
+          return (
+            <Link key={t.href} href={t.href} aria-label={t.badge && unread > 0 ? `${t.label}: ${unread} não lidos` : t.label}
+              className={`flex min-h-[52px] flex-col items-center justify-center gap-1 text-[11px] ${on ? "font-bold text-side-ink" : "font-medium text-side-muted"}`}>
+              <span className="relative inline-flex">
+                <svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth={1.3} strokeLinecap="round" strokeLinejoin="round" aria-hidden>{ICONS[t.icon]}</svg>
+                {t.badge && unread > 0 && (
+                  <span className="absolute -right-2.5 -top-1.5 grid min-w-[17px] place-items-center rounded-full bg-brand px-1 text-[10px] font-bold text-on-brand">{unread}</span>
+                )}
+              </span>
+              {t.label}
+            </Link>
+          );
+        })}
+        <button type="button" onClick={() => setOpen(true)} aria-label="Mais opções"
+          className={`flex min-h-[52px] flex-col items-center justify-center gap-1 text-[11px] ${open || MORE.some((m) => path.startsWith(m.href)) ? "font-bold" : "font-medium text-side-muted"}`}>
+          <svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth={1.3} strokeLinecap="round" aria-hidden><path d="M4 7h16M4 12h16M4 17h16" /></svg>
+          Mais
+        </button>
+      </nav>
+
+      {/* ---------- Celular: "Mais" ---------- */}
       {open && (
         <div className="fixed inset-0 z-40 md:hidden">
-          <button
-            type="button"
-            aria-label="Fechar menu"
-            onClick={() => setOpen(false)}
-            className="absolute inset-0 bg-black/55"
-          />
-          <aside className="absolute inset-y-0 left-0 flex w-64 flex-col overflow-y-auto bg-side">
-            <div className="px-5 pb-4 pt-6">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src="/logo.png" alt="Galvão Amorim Construtora" className="w-[140px]" />
+          <button type="button" aria-label="Fechar menu" onClick={() => setOpen(false)} className="absolute inset-0 bg-black/50" />
+          <div role="dialog" aria-label="Mais opções" className="absolute inset-x-0 bottom-0 flex max-h-[88vh] flex-col overflow-y-auto rounded-t-2xl bg-bg px-4 pb-8 pt-3">
+            <div aria-hidden className="mb-3.5 h-1 w-10 self-center rounded-full bg-line" />
+            <div className="flex items-center gap-3 border-b border-line px-1 pb-4">
+              <div className="grid size-10 place-items-center rounded-full border border-brand text-[13px] font-semibold text-brand">{initials}</div>
+              <div className="flex-1">
+                <div className="text-[15px] font-semibold">{name}</div>
+                <div className="text-xs text-muted">{haus ? `${TIER_LABEL[tier]} · ${balance.toLocaleString("pt-BR")} pts` : TIER_LABEL[tier]}</div>
+              </div>
             </div>
-            <div className="mx-5 border-t border-side-line pt-4 text-[10px] font-semibold uppercase tracking-[0.28em] text-brand">
-              Conexão GA
+            <div className="border-b border-line px-1 py-3.5">
+              <TierSwitch tier={tier} light />
             </div>
-            <nav className="flex-1 space-y-0.5 px-2 pt-5">
-              {GROUPS.map((g) => (
-                <div key={g.title} className="space-y-0.5">
-                  {g.items.map((i) => link(i, () => setOpen(false)))}
-                </div>
-              ))}
-            </nav>
-            {identity(() => setOpen(false))}
-          </aside>
+            {MORE.map((m) => (
+              <Link key={m.href} href={m.href} onClick={() => setOpen(false)}
+                className="flex min-h-[52px] items-center justify-between border-b border-line px-1 text-[15px] font-medium">
+                {m.label}
+                <svg viewBox="0 0 24 24" className="size-4 text-muted" fill="none" stroke="currentColor" strokeWidth={1.6}><path d="M9 6l6 6-6 6" /></svg>
+              </Link>
+            ))}
+            <a href={COMMUNITY_URL} target="_blank" rel="noreferrer" className="flex min-h-[52px] items-center justify-between border-b border-line px-1 text-[15px] font-medium">
+              Comunidade no WhatsApp
+              <svg viewBox="0 0 24 24" className="size-4 text-muted" fill="none" stroke="currentColor" strokeWidth={1.6}><path d="M9 6l6 6-6 6" /></svg>
+            </a>
+            <ThemeToggle className="mt-2 min-h-[48px] w-full border border-line px-1 text-left text-[15px] font-medium" />
+            <SignOut className="min-h-[52px] w-full px-1 text-left text-[15px] font-semibold text-brand" />
+          </div>
         </div>
       )}
     </>
   );
 }
-
-/** Usado pelo cabeçalho das páginas para montar o olho-mágico "GRUPO / Página". */
-export function sectionOf(href: string) {
-  for (const g of GROUPS) if (g.items.some((i) => i.href === href)) return g.title;
-  return "Conexão GA";
-}
-
-export { ALL as PORTAL_ITEMS };
