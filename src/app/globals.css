@@ -23,7 +23,8 @@
   --color-side-hover: var(--c-side-hover);
   --color-tile: var(--c-tile);
 
-  --font-sans: var(--font-outfit), system-ui, sans-serif;
+  --font-sans: var(--font-manrope), system-ui, sans-serif;
+  --font-display: var(--font-jost), var(--font-manrope), system-ui, sans-serif;
 }
 
 /* ---------- claro (padrão): creme, branco e terroso, como o protótipo ---------- */
@@ -75,8 +76,8 @@ body {
 .input { @apply w-full border border-line bg-surface px-3 py-2.5 text-sm text-ink outline-none transition placeholder:text-muted/60 focus:border-ink; }
 
 /* ---- utilitários do Conexão GA ---- */
-.h-page { @apply text-[30px] font-light uppercase leading-tight tracking-[0.14em]; }
-.figure { @apply font-light tracking-tight; }
+.h-page { @apply font-display text-[30px] font-light uppercase leading-tight tracking-[0.14em]; }
+.figure { @apply font-display font-light tracking-tight; }
 .figure sup { font-size: 0.46em; vertical-align: baseline; position: relative; top: -0.52em; line-height: 0; }
 .kicker { @apply text-[10px] font-medium uppercase tracking-[0.2em] text-muted; }
 .chip { @apply rounded-full border border-line bg-surface px-4 py-1.5 text-xs font-medium text-ink transition hover:border-ink; }
@@ -85,3 +86,28 @@ body {
 @layer base {
   th { text-align: left; }
 }
+/* Troca de destaque no carrossel do início */
+@keyframes gaFade { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+.ga-fade { animation: gaFade 0.6s ease; }
+@media (prefers-reduced-motion: reduce) { .ga-fade { animation: none; } }
+
+/* ---------- Painel admin (protótipo "Painel GA") ---------- */
+.a-eyebrow { @apply text-[11px] font-semibold uppercase tracking-[0.18em] text-muted; }
+.a-h1 { @apply mt-1.5 text-[26px] font-semibold leading-tight; }
+.a-sub { @apply mt-1.5 text-sm text-muted; }
+.a-btn { @apply inline-flex min-h-11 items-center justify-center gap-2 whitespace-nowrap border border-ink bg-ink px-[18px] text-xs font-bold uppercase tracking-[0.1em] text-bg transition hover:opacity-90 disabled:cursor-not-allowed disabled:border-line disabled:bg-surface-2 disabled:text-muted; }
+.a-btn2 { @apply inline-flex min-h-11 items-center justify-center gap-2 whitespace-nowrap border border-ink bg-transparent px-4 text-xs font-bold uppercase tracking-[0.1em] text-ink transition hover:bg-surface-2 disabled:opacity-50; }
+.a-sm { @apply min-h-9 px-3 text-[11px]; }
+.a-field { @apply min-h-11 w-full border border-line bg-surface px-3 text-sm text-ink outline-none focus:outline-2 focus:outline-brand; }
+textarea.a-field { @apply min-h-24 py-2.5 leading-normal; }
+.a-lbl { @apply flex flex-col gap-1.5 text-xs font-bold; }
+.a-fgrid { @apply grid gap-3.5; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); }
+.a-upload { @apply flex min-h-11 items-center gap-2.5 border border-dashed border-line bg-bg px-3 text-[13px] font-medium text-ink/80; }
+.a-check { @apply flex cursor-pointer items-center gap-2.5 text-sm font-medium; }
+.a-check input { @apply size-[18px] accent-ink; }
+.a-tag { @apply inline-block whitespace-nowrap px-2 py-1 text-[10px] font-bold uppercase tracking-[0.1em]; }
+.a-chip { @apply min-h-[38px] rounded-full border px-3.5 text-[13px]; }
+.a-table { @apply w-full border-collapse; }
+.a-table thead th { @apply border-b border-line bg-bg px-3.5 py-3 text-left text-[11px] font-bold uppercase tracking-[0.12em] text-muted; }
+.a-table tbody td { @apply border-b border-surface-2 px-3.5 py-3 align-middle text-sm; }
+.a-form { @apply flex flex-col gap-4 border border-brand bg-surface p-6; }

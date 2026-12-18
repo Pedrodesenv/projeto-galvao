@@ -4,11 +4,13 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { SignOut } from "@/components/sign-out";
-import { adminGroups as groups } from "@/components/admin-nav-data";
+import { adminGroups, PENDING_HREF } from "@/components/admin-nav-data";
+import { canAccess } from "@/lib/access";
 
 /** Menu do admin no mesmo padrão do portal: fundo quase preto, itens retos e fonte fina. */
-export function Sidebar({ pending, name, roleLabel }: { pending: number; name: string; roleLabel: string }) {
+export function Sidebar({ pending, name, roleLabel, role }: { pending: number; name: string; roleLabel: string; role: string }) {
   const path = usePathname();
+  const groups = adminGroups.map((g) => ({ ...g, items: g.items.filter((i) => canAccess(role, i.href)) })).filter((g) => g.items.length > 0);
   const active = (href: string) => (href === "/admin" ? path === href : path.startsWith(href));
   const initials = name.split(" ").map((p) => p[0]).slice(0, 2).join("");
   const btn = "mt-2 w-full border border-side-line py-1.5 text-xs font-medium text-side-muted transition hover:bg-side-hover hover:text-side-ink";
@@ -38,7 +40,7 @@ export function Sidebar({ pending, name, roleLabel }: { pending: number; name: s
                 }`}
               >
                 {i.label}
-                {i.href === "/admin/pedidos" && pending > 0 && (
+                {i.href === PENDING_HREF && pending > 0 && (
                   <span className="grid size-[17px] place-items-center rounded-full bg-brand text-[10px] font-semibold text-on-brand">{pending}</span>
                 )}
               </Link>

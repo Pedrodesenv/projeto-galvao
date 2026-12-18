@@ -1,9 +1,11 @@
+import { requireSection } from "@/lib/session";
 import Link from "next/link";
 import { RewardForm } from "@/components/reward-form";
 import { PageHeader } from "@/components/ui";
 import { getCampaigns, getLevels } from "@/lib/data";
 
 export default async function NovoPremio() {
+  await requireSection("/admin/catalogo/novo");
   const [levels, campaigns] = await Promise.all([getLevels(), getCampaigns()]);
   return (
     <>

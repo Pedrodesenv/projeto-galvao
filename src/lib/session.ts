@@ -1,11 +1,15 @@
 import "server-only";
 import { cache } from "react";
-import { headers } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { auth } from "./auth";
 import { pool } from "./db";
+import { STAFF_ROLES, canAccess, type StaffRole } from "./access";
 
-export type Role = "admin" | "comercial" | "corretor";
+/** Cookie do seletor "Ver como" do administrador. */
+export const VIEW_COOKIE = "ga-admin-view";
+
+export type Role = "admin" | "comercial" | "marketing" | "corretor";
 export type SessionUser = {
   id: string;
   name: string;
@@ -45,11 +49,33 @@ export async function requireUser(): Promise<SessionUser> {
   return user;
 }
 
-/** Equipe (admin ou comercial). */
+/** Equipe (administrador, comercial ou marketing). */
 export async function requireStaff(): Promise<SessionUser> {
   const user = await requireUser();
   if (user.role === "corretor") redirect("/portal");
   return user;
+}
+
+/** Equipe com acesso à seção do painel (veja access.ts). Quem não tem volta para a visão geral. */
+export async function requireSection(path: string): Promise<SessionUser> {
+  const user = await requireStaffView();
+  if (!canAccess(user.role, path)) redirect("/admin");
+  return user;
+}
+
+/**
+ * Equipe, com o perfil "visto" no painel. Só o administrador pode escolher ver como Comercial ou Marketing
+ * (cookie do seletor no cabeçalho); para os demais, o cookie é ignorado. Serve só para mostrar menos:
+ * as ações do servidor continuam checando o perfil real (requireAdmin, requireCommercial).
+ */
+export async function requireStaffView(): Promise<SessionUser & { realRole: Role }> {
+  const user = await requireStaff();
+  let role: Role = user.role;
+  if (user.role === "admin") {
+    const v = (await cookies()).get(VIEW_COOKIE)?.value as StaffRole | undefined;
+    if (v && STAFF_ROLES.includes(v)) role = v;
+  }
+  return { ...user, role, realRole: user.role };
 }
 
 /** Somente administrador (ações sensíveis: ajuste de pontos, redefinir senha). */
@@ -64,4 +90,10 @@ export async function requireBroker(): Promise<SessionUser & { brokerId: string 
   const user = await requireUser();
   if (user.role !== "corretor" || !user.brokerId) redirect("/admin");
   return user as SessionUser & { brokerId: string };
+}
+/** Administrador ou comercial: quem aprova cadastros e lança vendas. */
+export async function requireCommercial(): Promise<SessionUser> {
+  const user = await requireStaff();
+  if (user.role === "marketing") redirect("/admin");
+  return user;
 }

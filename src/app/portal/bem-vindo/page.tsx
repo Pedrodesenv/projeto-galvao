@@ -21,7 +21,7 @@ export default function BemVindoHausPage() {
         <svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth={1.3}><path d="M3 10.5L12 3l9 7.5" /><path d="M5.5 9.5V21h13V9.5" /></svg>
       </div>
       <div className="mt-6 text-[10px] font-semibold uppercase tracking-[0.22em] text-side-muted">Nova categoria · Parceiro Haus</div>
-      <h1 className="mt-3 text-[40px] font-light uppercase leading-tight tracking-[0.16em]">Bem-vindo à Haus.</h1>
+      <h1 className="mt-3 text-[40px] font-display font-light uppercase leading-tight tracking-[0.16em]">Bem-vindo à Haus.</h1>
       <p className="mt-4 max-w-[58ch] text-[15px] font-light leading-relaxed text-side-ink/90">
         Sua venda no The Haus Formosa foi efetivada e você agora é Parceiro Haus. Os pontos já aparecem como pendentes
         no seu extrato e entram no saldo junto com a liberação da comissão.

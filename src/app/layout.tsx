@@ -2,7 +2,9 @@ import type { Metadata } from "next";
 import localFont from "next/font/local";
 import "./globals.css";
 
-const outfit = localFont({ src: "./fonts/Outfit.woff2", variable: "--font-outfit", weight: "100 900" });
+// Fontes do protótipo: Manrope no texto e Jost nos títulos em caixa alta.
+const manrope = localFont({ src: "./fonts/Manrope.woff2", variable: "--font-manrope", weight: "200 800" });
+const jost = localFont({ src: "./fonts/Jost.woff2", variable: "--font-jost", weight: "100 900" });
 
 export const metadata: Metadata = {
   title: "Galvão Amorim — Portal do Corretor",
@@ -11,7 +13,7 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="pt-BR" className={`${outfit.variable} h-full antialiased`} suppressHydrationWarning>
+    <html lang="pt-BR" className={`${manrope.variable} ${jost.variable} h-full antialiased`} suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: `try{var t=localStorage.getItem("theme");if(t==="light")document.documentElement.dataset.theme="light"}catch(e){}` }} />
       </head>

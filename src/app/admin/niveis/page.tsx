@@ -1,7 +1,9 @@
+import { requireSection } from "@/lib/session";
 import { PageHeader, LevelBadge } from "@/components/ui";
 import { dateBR, getBrokers, getCampaign, getLevels, getRewards, levelFor } from "@/lib/data";
 
 export default async function Niveis() {
+  await requireSection("/admin/niveis");
   const [levels, brokers, campaign, rewards] = await Promise.all([getLevels(), getBrokers(), getCampaign(), getRewards()]);
   const ruler = [...rewards].filter((r) => r.active).sort((a, b) => a.pointsCost - b.pointsCost);
 

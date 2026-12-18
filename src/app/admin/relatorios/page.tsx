@@ -1,7 +1,9 @@
+import { requireSection } from "@/lib/session";
 import { PageHeader } from "@/components/ui";
 import { availablePoints, brl, getBrokers, getLevels, getRequests, levelFor } from "@/lib/data";
 
 export default async function Relatorios() {
+  await requireSection("/admin/relatorios");
   const [brokers, levels, requests] = await Promise.all([getBrokers(), getLevels(), getRequests()]);
   const done = (id: string) => requests.filter((r) => r.brokerId === id && r.status === "concluido").reduce((s, r) => s + r.pointsCost, 0);
 

@@ -112,6 +112,43 @@ export async function getPendingCount(): Promise<number> {
   return rows[0].n;
 }
 
+/** Cadastros do /primeiro-acesso que aguardam conferência do CRECI (selo no menu). */
+export async function getPendingSignups(): Promise<number> {
+  await requireStaff();
+  const { rows } = await pool.query(`select count(*)::int as n from broker_signups where status = 'pendente'`);
+  return rows[0].n;
+}
+
+export type SignupRow = {
+  id: string; name: string; email: string; phone: string; creci: string; cpf: string; agency: string;
+  /** "pendente" e "recusado" vêm de broker_signups; "aprovado" é corretor com login. */
+  status: "pendente" | "aprovado" | "recusado"; tier: "ga" | "haus"; requestedAt: string | null; active: boolean;
+};
+
+/** Lista da tela Corretores: cadastros aguardando, recusados e corretores com login. */
+export async function getBrokerRoster(): Promise<SignupRow[]> {
+  await requireStaff();
+  const [sig, brk] = await Promise.all([
+    pool.query(
+      `select id, full_name, email, phone, creci, cpf, coalesce(agency,'') as agency, status, created_at
+         from broker_signups where status in ('pendente','recusado') and profile_id is null order by created_at desc`,
+    ),
+    pool.query(
+      `select id, full_name, email, coalesce(phone,'') as phone, coalesce(creci,'') as creci, coalesce(cpf,'') as cpf,
+              coalesce(agency,'') as agency, tier, active, created_at from brokers order by full_name`,
+    ),
+  ]);
+  const waiting: SignupRow[] = sig.rows.map((r) => ({
+    id: r.id, name: r.full_name, email: r.email, phone: r.phone, creci: r.creci, cpf: r.cpf, agency: r.agency,
+    status: r.status, tier: "ga", requestedAt: r.created_at.toISOString(), active: true,
+  }));
+  const members: SignupRow[] = brk.rows.map((r) => ({
+    id: r.id, name: r.full_name, email: r.email, phone: r.phone, creci: r.creci, cpf: r.cpf, agency: r.agency,
+    status: "aprovado", tier: r.tier, requestedAt: r.created_at.toISOString(), active: r.active,
+  }));
+  return [...waiting.filter((w) => w.status === "pendente"), ...waiting.filter((w) => w.status === "recusado"), ...members];
+}
+
 // Todos os pedidos (equipe).
 export async function getRequests(): Promise<RedemptionRequest[]> {
   await requireStaff();

@@ -1,81 +1,82 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
-import { EVENT_LABEL, dateParts, formatDate, type PortalEvent } from "@/lib/conexao";
+import { EVENT_LABEL, dateLong, formatDate, type PortalEvent } from "@/lib/conexao";
+import { usePortal } from "@/components/portal-state";
+import { EventAction, accessLabel } from "@/components/agenda-list";
 
-export function EventDetail({ event }: { event: PortalEvent }) {
-  const [enrolled, setEnrolled] = useState(!!event.enrolled);
-  const base = event.seatsTotal - event.seatsLeft - (event.enrolled ? 1 : 0);
-  const taken = base + (enrolled ? 1 : 0);
-  const left = Math.max(0, event.seatsTotal - taken);
-  const full = left === 0 && !enrolled;
-  const d = dateParts(event.date);
+export function EventDetail({ event: e }: { event: PortalEvent }) {
+  const { haus, eventStatus, say } = usePortal();
+  const st = eventStatus(e);
+  const locked = !haus && !!e.hausOnly;
 
   return (
     <>
-      <Link href="/portal/agenda" className="mb-5 inline-flex items-center gap-2 text-xs font-light text-muted hover:text-ink">
-        <svg viewBox="0 0 24 24" className="size-3.5" fill="none" stroke="currentColor" strokeWidth={1.6}><path d="M15 18l-6-6 6-6" /></svg>
-        Voltar para a agenda
-      </Link>
+      <Link href="/portal/agenda" className="mb-5 inline-flex min-h-11 items-center text-[13px] font-semibold text-brand underline underline-offset-4">← Voltar para a agenda</Link>
 
-      <article className="card overflow-hidden">
-        <header className="grid gap-6 bg-side p-6 text-side-ink md:grid-cols-[auto_1fr] md:p-8">
-          <div className="text-center md:w-28">
-            <div className="text-5xl font-light leading-none">{d.day}</div>
-            <div className="mt-1.5 text-[11px] font-semibold uppercase tracking-[0.2em] text-brand">{d.month}</div>
-            <div className="mt-2 text-xs font-light capitalize text-side-muted">{d.weekday}</div>
-          </div>
-          <div>
-            <div className="flex flex-wrap items-center gap-2.5">
-              <span className="text-[10px] font-semibold uppercase tracking-[0.2em] text-brand">{EVENT_LABEL[event.kind]}</span>
-              {event.inviteOnly && (
-                <span className="rounded border border-side-line px-2 py-0.5 text-[9px] font-semibold uppercase tracking-wider">Exclusivo · por convite</span>
-              )}
-            </div>
-            <h1 className="mt-3 text-2xl font-light leading-snug md:text-3xl">{event.title}</h1>
-            <p className="mt-3 max-w-[60ch] text-sm font-light text-side-muted">{event.description}</p>
-          </div>
-        </header>
-
-        <div className="grid gap-8 p-6 md:grid-cols-[1.4fr_1fr] md:p-8">
-          <div>
-            <h2 className="kicker mb-4">Informações</h2>
-            <dl className="grid gap-5 sm:grid-cols-2">
-              <div><dt className="text-[11px] uppercase tracking-wider text-muted">Data</dt><dd className="mt-1 text-sm">{formatDate(event.date)} · {d.weekday}</dd></div>
-              <div><dt className="text-[11px] uppercase tracking-wider text-muted">Horário</dt><dd className="mt-1 text-sm">{event.time}</dd></div>
-              <div><dt className="text-[11px] uppercase tracking-wider text-muted">Local</dt><dd className="mt-1 text-sm">{event.place}</dd></div>
-              <div><dt className="text-[11px] uppercase tracking-wider text-muted">Vagas</dt>
-                <dd className="mt-1 text-sm">{full ? "Esgotadas" : `${left} de ${event.seatsTotal} disponíveis`}</dd></div>
-            </dl>
-            <h2 className="kicker mb-3 mt-8">Orientações</h2>
-            <ul className="list-disc space-y-1.5 pl-5 text-[13px] font-light text-muted">
-              <li>Chegue com 15 minutos de antecedência.</li>
-              <li>As vagas são limitadas e individuais.</li>
-              <li>Se não puder comparecer, cancele sua inscrição para liberar a vaga a outro corretor.</li>
-            </ul>
-          </div>
-
-          <aside className="self-start rounded border border-line p-5">
-            {enrolled ? (
-              <>
-                <div className="flex items-center gap-2 text-sm">
-                  <svg viewBox="0 0 24 24" className="size-4 text-ok" fill="none" stroke="currentColor" strokeWidth={1.8}><path d="M20 6L9 17l-5-5" /></svg>
-                  Inscrição confirmada
-                </div>
-                <button type="button" onClick={() => setEnrolled(false)} className="btn-ghost mt-4 w-full justify-center text-xs uppercase tracking-wider">
-                  Não poderei ir
-                </button>
-              </>
-            ) : (
-              <button type="button" onClick={() => setEnrolled(true)} className="btn w-full justify-center text-xs uppercase tracking-wider">
-                {full ? "Entrar na lista de espera" : event.inviteOnly ? "Confirmar presença" : "Inscrever-se"}
-              </button>
-            )}
-            <p className="mt-3 text-[11px] font-light text-muted">Você receberá um lembrete antes do encontro.</p>
-          </aside>
+      <section className="relative mb-6 flex min-h-[300px] flex-col justify-end gap-3 overflow-hidden bg-side p-7 text-side-ink md:p-10">
+        <span className="absolute right-[22px] top-[18px] text-[10px] uppercase tracking-[0.16em] text-side-muted">Imagem ilustrativa do evento</span>
+        <div className="flex flex-wrap items-center gap-2.5">
+          <span className="kicker text-brand">{EVENT_LABEL[e.kind]}</span>
+          <span className="border border-brand px-2 py-[3px] text-[10px] font-bold uppercase tracking-[0.12em]">{accessLabel(e)}</span>
         </div>
-      </article>
+        <h1 className="max-w-[820px] text-[26px] font-display font-light uppercase leading-tight tracking-[0.14em] md:text-[38px]">{e.title}</h1>
+        <div className="text-[15px] text-side-ink/85">{dateLong(e.date)} · {e.time} · {e.place}</div>
+      </section>
+
+      <section className="flex flex-wrap items-start gap-6">
+        <div className="flex min-w-0 flex-[2_1_460px] flex-col gap-5">
+          <div className="card p-6 md:p-7">
+            <h2 className="text-lg font-semibold">Sobre o evento</h2>
+            <p className="mt-3 text-[15px] leading-[1.7] text-ink/85">{e.long ?? e.description}</p>
+          </div>
+          {e.program && (
+            <div className="card p-6 md:p-7">
+              <h2 className="text-lg font-semibold">Programação</h2>
+              <div className="mt-2 flex flex-col">
+                {e.program.map((p, i) => (
+                  <div key={p.time} className={`flex gap-[18px] py-3 text-[15px] ${i < e.program!.length - 1 ? "border-b border-line" : ""}`}>
+                    <span className="w-16 shrink-0 font-bold text-brand">{p.time}</span><span>{p.title}</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+          {e.speaker && (
+            <div className="card flex flex-wrap items-center gap-5 p-6 md:p-7">
+              <div className="grid size-24 shrink-0 place-items-center rounded-full bg-surface-2 text-muted">
+                <svg viewBox="0 0 24 24" className="size-12" fill="none" stroke="currentColor" strokeWidth={0.9} aria-hidden><circle cx="12" cy="8.5" r="3.5" /><path d="M5 20c0-4 3-6 7-6s7 2 7 6" /></svg>
+              </div>
+              <div className="min-w-[220px] flex-1">
+                <div className="kicker">{e.speakerLabel}</div>
+                <div className="mt-1 text-lg font-semibold">{e.speaker}</div>
+                <div className="mt-1 text-sm text-muted">{e.role}</div>
+              </div>
+              <span className="text-[11px] uppercase tracking-[0.12em] text-muted">Foto do palestrante</span>
+            </div>
+          )}
+        </div>
+
+        <aside className="card flex min-w-[280px] flex-[1_1_280px] flex-col gap-3.5 p-6">
+          <div>
+            {([
+              ["Data", `${formatDate(e.date)} · ${new Date(`${e.date}T12:00:00Z`).toLocaleDateString("pt-BR", { weekday: "long", timeZone: "UTC" })}`],
+              ["Horário", e.time],
+              ["Local", e.place],
+              ["Vagas", st.esgotado ? "Vagas esgotadas" : `${st.vagas} de ${e.seatsTotal} vagas disponíveis`],
+            ] as const).map(([k, v], i, a) => (
+              <div key={k} className={`flex justify-between gap-3 py-2.5 text-sm ${i < a.length - 1 ? "border-b border-line" : ""}`}>
+                <span className="text-muted">{k}</span><b className="text-right">{v}</b>
+              </div>
+            ))}
+          </div>
+          {st.inscrito || st.listaEspera ? (
+            <button type="button" className="btn-ghost" onClick={() => say("Na versão final, adiciona o evento ao Google Agenda ou ao calendário do celular.")}>Adicionar à minha agenda</button>
+          ) : null}
+          <EventAction e={e} stacked />
+          {!locked && <div className="bg-bg px-3.5 py-3 text-xs leading-relaxed text-ink/75">A confirmação da inscrição chega automaticamente no seu e-mail e WhatsApp, com lembrete na véspera.</div>}
+        </aside>
+      </section>
     </>
   );
 }

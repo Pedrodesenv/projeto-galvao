@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { pool } from "@/lib/db";
-import { requireStaff } from "@/lib/session";
+import { requireAdmin } from "@/lib/session";
 import { fetchContracts, fetchCreditor, type SiengeContract, type SiengeCreditor } from "@/lib/sienge";
 
 export type SyncState = {
@@ -20,7 +20,7 @@ function mainBroker(c: SiengeContract) {
 
 // eslint-disable-next-line @typescript-eslint/no-unused-vars
 export async function syncSienge(_prev: SyncState, _data: FormData): Promise<SyncState> {
-  const user = await requireStaff();
+  const user = await requireAdmin();
   try {
     const since = new Date(); since.setMonth(since.getMonth() - WINDOW_MONTHS);
     const sinceStr = since.toISOString().slice(0, 10);

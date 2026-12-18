@@ -6,7 +6,7 @@ import { createBroker, updateBroker } from "@/app/admin-actions";
 import { Field, FormError, FormOk } from "@/components/form";
 import { useFormAction } from "@/components/use-form-action";
 
-type Initial = { id: string; name: string; email: string; phone: string; creci: string };
+type Initial = { id: string; name: string; email: string; phone: string; creci: string; cpf?: string };
 
 /** Mostra a senha provisória uma única vez, com botão de copiar. */
 export function TempPassword({ value }: { value: string }) {
@@ -51,7 +51,8 @@ export function BrokerForm({ broker }: { broker?: Initial }) {
     <form onSubmit={onSubmit} className={`${broker ? "" : "card p-5"} max-w-xl space-y-4`}>
       {broker && <input type="hidden" name="id" value={broker.id} />}
       <Field label="Nome completo"><input className="input" name="name" required minLength={3} defaultValue={broker?.name} autoComplete="off" /></Field>
-      <Field label="E-mail (é o login do corretor)"><input className="input" type="email" name="email" required defaultValue={broker?.email} autoComplete="off" /></Field>
+      <Field label="CPF (usado no login)"><input className="input" name="cpf" inputMode="numeric" placeholder="000.000.000-00" defaultValue={broker?.cpf} autoComplete="off" /></Field>
+      <Field label="E-mail (recebe o link de redefinir senha)"><input className="input" type="email" name="email" required defaultValue={broker?.email} autoComplete="off" /></Field>
       <div className="grid gap-4 sm:grid-cols-2">
         <Field label="Telefone"><input className="input" name="phone" defaultValue={broker?.phone} autoComplete="off" /></Field>
         <Field label="CRECI"><input className="input" name="creci" defaultValue={broker?.creci} autoComplete="off" /></Field>

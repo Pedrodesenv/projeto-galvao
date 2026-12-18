@@ -5,14 +5,14 @@ import { BrokerAccess } from "@/components/broker-access";
 import { BrokerForm } from "@/components/broker-form";
 import { LevelBadge, PageHeader, Pill, Stat } from "@/components/ui";
 import { availablePoints, brl, dateBR, getBroker, getLedger, getLevels, getRequests, getRewards, levelFor } from "@/lib/data";
-import { requireStaff } from "@/lib/session";
+import { requireSection } from "@/lib/session";
 import { STATUS_LABEL } from "@/lib/types";
 
 const KIND_LABEL = { ganho: "Ganho", troca: "Troca", vencido: "Vencido", ajuste: "Ajuste manual" } as const;
 
 export default async function BrokerPage({ params }: PageProps<"/admin/corretores/[id]">) {
   const { id } = await params;
-  const user = await requireStaff();
+  const user = await requireSection("/admin/corretores");
   const broker = await getBroker(id);
   if (!broker) notFound();
 

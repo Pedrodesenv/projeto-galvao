@@ -1,10 +1,11 @@
-import { getDevelopments } from "@/lib/conexao";
+import { MaterialButton } from "@/components/material-button";
+import { formatDate, getDevelopments } from "@/lib/conexao";
 
 export const metadata = { title: "Empreendimentos · Conexão GA" };
 
 const STATUS_LABEL = {
   lancamento: "Lançamento",
-  em_obras: "Em obras",
+  em_obras: "Em construção",
   entregue: "Entregue",
 } as const;
 
@@ -41,22 +42,14 @@ export default async function EmpreendimentosPage() {
               </div>
             </div>
 
-            <div className="p-6">
-              <div className="grid gap-2.5 sm:grid-cols-3">
-                {d.files.map((f, i) => (
-                  <a
-                    key={f.label}
-                    href={f.href}
-                    className={`btn-ghost justify-center text-center text-[11px] uppercase tracking-wider ${
-                      i === d.files.length - 1 ? "sm:col-span-3 sm:max-w-56" : ""
-                    }`}
-                  >
-                    {f.label}
-                  </a>
+            <div className="flex flex-col gap-4 p-6 md:p-7">
+              <div className="grid gap-2.5 sm:grid-cols-2 xl:grid-cols-4">
+                {d.files.map((f) => (
+                  <MaterialButton key={f.label} label={f.label} />
                 ))}
               </div>
-              <p className="mt-4 text-[11px] font-light text-muted">
-                Tabela vigente: {d.priceSheet}
+              <p className="text-[13px] text-muted">
+                Tabela atualizada em {formatDate(d.priceSheetDate)} · Arquivos com marca d&apos;água personalizada (nome e CPF)
               </p>
             </div>
           </article>

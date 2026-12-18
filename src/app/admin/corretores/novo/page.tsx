@@ -1,8 +1,10 @@
+import { requireSection } from "@/lib/session";
 import Link from "next/link";
 import { BrokerForm } from "@/components/broker-form";
 import { PageHeader } from "@/components/ui";
 
-export default function NovoCorretor() {
+export default async function NovoCorretor() {
+  await requireSection("/admin/corretores/novo");
   return (
     <>
       <Link href="/admin/corretores" className="mb-4 inline-block text-sm text-muted hover:text-ink">← Corretores</Link>

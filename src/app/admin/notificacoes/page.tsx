@@ -2,12 +2,12 @@ import { Stat } from "@/components/ui";
 import { AdminHeader } from "@/components/admin/admin-header";
 import { NotificacoesAdmin } from "@/components/admin/notificacoes-admin";
 import { getPartners } from "@/lib/parceiros";
-import { requireStaff } from "@/lib/session";
+import { requireSection } from "@/lib/session";
 
 export const metadata = { title: "Notificações · Admin" };
 
 export default async function Page() {
-  await requireStaff();
+  await requireSection("/admin/notificacoes");
   const partners = await getPartners();
   return (
     <>
